@@ -90,10 +90,7 @@ night_illuminance_cap = 10.0   # melanopic EDI，Brown 2022
 
 | 约束 | 判定位置 | 触发后 |
 |---|---|---|
-| 夜间照明 ≤ 10 lx（melanopic EDI） | `execution/light.py`（`night_gate`，`config.safety.night_illuminance_cap`） | 硬上限，不计入治疗剂量 |
-| 三级确认：两类通道 ±10 min 同向 | `execution/light.py`（`night_gate`） | 单设备通道或缺失 → 0 lx |
-| 确认觉醒之外还须“有安抚需求” | `execution/light.py`（`night_gate`） | 安静清醒不给光 |
-| 5 min 冷却期 | `execution/light.py`（`night_gate`） | 防反复亮灭 |
+| ~~夜间照明 ≤ 10 lx、三级确认、5 min 冷却~~ | ~~`execution/light.py`（`night_gate`）~~ | **v2 删除夜间门控**（零调用、无设备数据源、10 lx 非疗效） |
 | 60 s 爬坡、20 min 自动熄灭 | `execution/light.py`（`LightCommand`） | 即使判断错误，暴露量有界 |
 | 处方可回退 | （待实现） | 保留上一有效处方 |
 | ICNIRP 辐照度与累积剂量 | `execution/light.py`（仅说明字段） | **未实现逐波长计算** |

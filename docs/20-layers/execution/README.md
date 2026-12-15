@@ -8,6 +8,8 @@
 > **v2 结构（ADR-0008，文档先行）**：顶层流程收敛为两步——先由 decision 的 Plan 算出
 > 真正的光（`to_command`），再按照护者确认决定今天是否给光。L2/L3（当日适配 / 实时门控）
 > 保留为窗口内的实现细节。
+> **v2 还删除夜间门控**：`night_gate` / `NightInput` / `NightDecision` / `revoke_on_sleep_sign`
+> （零调用、无设备数据源、无时间戳、10 lx 非疗效）。
 
 ## 照护者确认门（v2）
 
@@ -118,24 +120,17 @@ L3 实时门控层  segment_gate()
 - `mode="adaptive"`：本版新增行为。
 - 拒绝率监控（>30% 自动回退）属调用方职责，execution 不持有全局状态、不统计跨调用比例。
 
-## 夜间门控（`night_gate`，五个行为原样保留）
+## 夜间门控（v2 删除）
 
-三级确认：睡眠垫 + ScanWatch + 照护者。**纯布尔 2-of-3 投票**（床垫 / 腕表 /
-照护者确认三类通道任意两类为真即判确认觉醒）；`NightInput` 无时间戳，
-结构上**没有时间一致性校验**（「±10 min 同向」旧表述不实，待事件时间戳接入后补）。
+`night_gate` / `NightInput` / `NightDecision` / `revoke_on_sleep_sign` 在 v2 删除：
 
-- 单设备通道或缺失 → **0 lx**
-- 独居体现为 `caregiver_confirm=False`：仍须床垫 + 腕表两类**设备通道**同时确认；
-  并非「独居即 0 lx」
-- 确认觉醒之外还须叠加"有安抚需求"（离床 / 坐起 / 激越）——安静清醒不给光
-- 5 min 冷却期，防反复亮灭
+- **零调用**：在 `src/`、`scripts/`、`tests/` 中没有调用方；
+- **输入无数据源**：床垫体动 / 腕表体动 / 照护者实时确认均未接入；
+- **无时间戳**：「±10 min 同向」在结构上无法实现，实际只有布尔 2-of-3；
+- **10 lx 非疗效**：作用是避免干扰睡眠（Brown 2022），不宣称相位效应。
 
-即使判断错误，光也被约束在 10 lx 以下、琥珀色、60 s 爬坡、20 min 自动熄灭，
-并在出现睡眠征象后的下一个可判读单元内撤销（`revoke_on_sleep_sign`）。
-
-**10 lx 的出处是 Brown 2022 的夜间暴露限制，作用是避免干扰睡眠，不是产生疗效。**
-因此夜间照明不计入治疗剂量、不宣称相位效应——这句话必须写进任何对外材料。
-`night_segments()` 只累加 `night_lx_min`，`used_kedi_h` 不变。
+对应测试 `test_night_light_not_in_therapy_budget`、`test_two_channels_required`、
+`test_five_original_behaviors` 与 `night_segments()` 一并删除；v2 不再提供夜间照明。
 
 ## 依从性
 
@@ -148,13 +143,12 @@ L3 实时门控层  segment_gate()
 - 单日累计剂量 ≤ 处方 × 1.2（含分段）→ `test_daily_total_within_cap`
 - 平移 ≤ 30 min，且不跨叶 → `test_shift_clamped_to_30_min` / `test_shift_crossing_lobe_is_refused`
 - 照度与时长只降不升 → `test_only_downgrade`
-- 夜间照明不进 `used_kedi_h`，只累加 `night_lx_min` → `test_night_light_not_in_therapy_budget`
-- 两路确认缺一 → 该段 0 lx → `test_two_channels_required`
 - 四种 `status` 都有原因码且都能触发 → `test_all_four_status_trigger_with_reason_code`
 - 预算截断如实给原因码（部分段 `BUDGET_TRUNCATED` / 全停 `BUDGET_EXCEEDED`）
   → `test_budget_truncation_reports_reason`
 - `DayBudget` 由调用方持有，execution 内无全局状态 → `test_budget_owned_by_caller`
-- 原 `night_gate` 五个行为全部保留 → `test_five_original_behaviors`
+- （v2 删除夜间门控：`test_night_light_not_in_therapy_budget`、`test_two_channels_required`、
+  `test_five_original_behaviors` 一并移除）
 - 本文件同步更新
 
 ## 未实现

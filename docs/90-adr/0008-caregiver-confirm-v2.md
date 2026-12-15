@@ -94,6 +94,13 @@ Plan ──► to_command ──► LightCommand ──► PlanConfirmation.acce
 
 `plan.give_light=False` 时不问照护者（直接 `nothing`）；`deferred` 时保留 `command` 作记录、不亮灯。
 
+### D8 删除夜间门控
+
+`night_gate` / `NightInput` / `NightDecision` / `revoke_on_sleep_sign` 删除：零调用、
+输入（床垫体动 / 腕表体动 / 照护者实时确认）无数据源、无时间戳（“±10 min 同向”结构上无法实现）、
+10 lx 非疗效（Brown 2022 的夜间暴露限制只是避免干扰睡眠）。对应测试一并删除；
+v2 不再提供夜间照明。
+
 ## 理由
 
 - 照护者系统只需要**确认**，不需要**记录与解释**；砍掉归因让界面与契约都收敛为两个字段。
@@ -108,6 +115,7 @@ Plan ──► to_command ──► LightCommand ──► PlanConfirmation.acce
 - 原 S5（用药暂停）/ S7（临床联锁）失去事件驱动的自动触发；临床禁忌只能靠“不执行 + 自由文本”。
 - 权重 0.15 / 0.30 / 0.55 是提案值，尚无数据支撑。
 - 无迟滞：若需要“进入冻结后需连续正常才解除”，必须额外保留 `previous_state`。
+- 夜间不再提供任何照明：若将来需要夜间安抚光，应作为独立的安全功能重新设计（需设备接入与证据）。
 
 ## 验证 / 待办
 
