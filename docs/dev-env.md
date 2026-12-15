@@ -35,7 +35,7 @@ uv sync   # 按 .python-version（3.12）+ uv.lock 建出完全一致的环境
 ```bash
 uv run python -m adlight.cli plan --demo               # 生成次日方案（合成数据）
 uv run python -m adlight.cli plan --demo --no-thermal  # 对照：只用行为锚
-uv run python -m unittest discover -s tests -t tests   # 263 项测试（2026-12-15 复核）
+uv run python -m unittest discover -s tests -t tests   # 243 项测试（2026-12-15 复核）
 uv run python scripts/export_ui.py                     # 导出 UI（或直接双击 ui/index.html）
 ```
 

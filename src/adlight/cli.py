@@ -21,7 +21,6 @@ from .config import DEFAULT_CONFIG, AppConfig, bias_upper, target_cbtmin_clock
 from .decision import planner, prc_model as prc
 from .decision.gates import degrade
 from .decision.phenotyping import PHENOTYPES, phenotype, strategy
-from .decision.state_machine import StateInput, next_state
 from .validation import synthetic
 from .sensing import anchors, thermal
 from .validation import error_budget
@@ -127,14 +126,6 @@ def assemble(
     # 与卡片展示口径一致。阈值读 cfg.planner.bias_robust_width，改 config 三处一起生效。
     tau_sigma_disp = round(sigma_est, 3)
     deg = degrade(missing_rate=0.18, tau_sigma=tau_sigma_disp, cfg=cfg)
-    st, st_note = next_state(
-        StateInput(
-            nights_available=nights,
-            missing_rate=0.18,
-            tau_sigma=tau_sigma_disp,
-        ),
-        cfg,
-    )
     # 误差预算「显示」口径：单夜 σ 用 assemble 产出的**融合锚 σ**（est.sigma，
     # anchors.fuse 的输出），不再按通道硬选 config.anchor.sigma_thermal(0.6)
     # 或 sigma_behavioral(1.45)。否则卡片上方「融合 CBTmin 的 σ」与下方
@@ -159,6 +150,18 @@ def assemble(
         d3=d3,
     )
     plan = planner.build_plan(night, cfg, date=_date.today().isoformat())
+    # v2：状态来自 planner 的四状态判定（plan.state / plan.mode），不再用 state_machine
+    st, st_note = plan.state, plan.mode
+
+    # --- v2：照护者两次确认（演示默认执行）+ 执行确认门 ---
+    from .caregiver import BaselineChoice, PlanConfirmation
+    from .execution import light as _light
+
+    _today = _date.today().isoformat()
+    plan_confirmation = PlanConfirmation(date=_today, accepted=True)
+    baseline_choice = BaselineChoice(date=_today)
+    _start_clock = night.clock_str(plan.midpoint) if plan.midpoint is not None else "00:00"
+    _run = _light.execute(plan, plan_confirmation, start_clock=_start_clock)
 
     # --- 敏感性、误差预算、曲线 ---
     sens = planner.bias_sensitivity(night, cfg)
@@ -231,6 +234,30 @@ def assemble(
             "alternatives": plan.alternatives,
         },
         "bias_sensitivity": sens,
+        "caregiver": {
+            "plan_confirmation": {
+                "accepted": plan_confirmation.accepted,
+                "reason": plan_confirmation.reason,
+            },
+            "baseline_choice": {"weights": dict(baseline_choice.weights)},
+        },
+        "execution": {
+            "status": _run.status,
+            "reason": _run.reason,
+            "command": (
+                None
+                if _run.command is None
+                else {
+                    "start_clock": _run.command.start_clock,
+                    "duration_min": _run.command.duration_min,
+                    "illuminance_kedi": _run.command.illuminance_kedi,
+                    "spectrum": _run.command.spectrum,
+                    "ramp_seconds": _run.command.ramp_seconds,
+                    "auto_off_min": _run.command.auto_off_min,
+                    "cooldown_min": _run.command.cooldown_min,
+                }
+            ),
+        },
         "budget": {
             "bias_h": round(b, 2),
             # 融合 σ 口径：见上文 sigma_fused 的注释（与 fused.sigma_h 同源）。
