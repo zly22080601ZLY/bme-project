@@ -47,7 +47,7 @@ uv run python -m adlight.cli plan --demo               # 生成次日方案（�
 uv run python -m adlight.cli plan --demo --no-thermal  # 对照：只用行为锚
 uv run python scripts/export_ui.py --tendency early --scenario delayed         # 刷新总站样本 ui/sample_plan.*
 uv run python scripts/export_ui.py --target demo --tendency early --scenario delayed  # 刷新控制面板 ui/demo/today/plan.*
-uv run python -m unittest discover -s tests -t tests   # 233 项测试
+uv run python -m unittest discover -s tests -t tests   # 272 项测试
 ```
 
 Mac / Windows 统一用 uv，详见 [`docs/dev-env.md`](docs/dev-env.md)。

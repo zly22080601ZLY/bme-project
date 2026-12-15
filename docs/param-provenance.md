@@ -3,8 +3,8 @@
 > 目的：把"每个数字哪来的"一次说清，让答辩时任何一个参数都能在三秒内被指到出处，
 > 也让"标了 LIT 其实是换算值"这类问题暴露出来。
 >
-> 审计对象：`config.py` 当前全部 **51 个参数**，按 `AppConfig` 七个 dataclass 分组重数：
-> `prc` 10 / `anchor` 12 / `planner` 13 / `target` 4 / `safety` 3 / `confidence` 2 / `ekf` 7。
+> 审计对象：`config.py` 当前全部 **56 个参数**（v2 新增 5 项，见 §四），按 `AppConfig` 七个 dataclass 分组重数：
+> `prc` 10 / `anchor` 12 / `planner` 18 / `target` 4 / `safety` 3 / `confidence` 2 / `ekf` 7。
 > 42 个（六个 dataclass）是 #36 合入后的状态；2026-12-10 收编 `anchor` 2 项
 > （`thermal_direction_gate` / `morning_fall_drop`，自 thermal.py 硬编码）并新增
 > `EKFParams` 7 项（自 ekf.py 类默认值），合计 51。不对应任何中间提交；
@@ -73,6 +73,11 @@
 | `mu` | 0.2 | **SET** | 睡眠间隔罚项，1/h | `planner` 代价函数 |
 | `ambiguity_margin` | 0.05 | **SET** | 与"不给光"的代价差小于此值则弃权 | `planner` |
 | `bias_robust_width` | **1.2**（2026-12-10 由 1.0 修订） | **SET(可推导)** | = 1.2 × `bias_upper_by_phenotype["stable"]`（1.0），与 `consistency_gap` 的 1.2×SD 判据同口径。旧值 1.0 与「σ_tau ≥ b̂ ≥ 1.0」互锁，使纠正档对全部 6 个分型不可达（bug 修复，见 ADR-0003 修订与九·A8） | `planner.build_plan` |
+| `w_fluct` | 0.15 | **SET**（2026-12-15 用户确认） | v2 三参照权重（d1 = φ − B_s，今日波动）；和 = 1 | `decision.modes.three_reference_shift` |
+| `w_drift` | 0.30 | **SET**（2026-12-15 用户确认） | v2 三参照权重（d2 = B_s − B_l，短期漂移） | 同上 |
+| `w_target` | 0.55 | **SET**（2026-12-15 用户确认） | v2 三参照权重（d3 = B_l − T，长期差距） | 同上 |
+| `observe_min_nights` | 7 | **SET**（用户确认） | v2 四状态：有效夜不足即 S0 观察 | `decision.modes.classify_state` |
+| `drift_threshold_se` | 1.0 | **SET**（用户确认） | v2 四状态：`|d2|` 超过该值判短期漂移 → S2 维持 | 同上 |
 
 > 注：`max_executable_dose` 随 A1 新增，**已于 2026-12-03 由 15.0 下调为 1.5**
 > （推导见本节表格与九·D）。它与 `d50` 必须成对看：d50=1.0 时单日上限只需
@@ -311,11 +316,11 @@ A4 的敏感性分析必须把 d50 纳入扫描（0.5 / 1 / 2）。
 
 ### E. 筛查结论
 
-- **当前 51 个参数的分级**（2026-12-10 收编后）：7 项可直接引文献数值
+- **当前 56 个参数的分级**（2026-12-10 收编 + 2026-12-15 v2 新增 5 项）：7 项可直接引文献数值
   （`advance_peak` / `delay_peak` 由 LIT(换算) 升为 LIT 直接值，+2）、2 项属文献
   换算/方向、**11 项**可由现有参数严格推出（与 §A 表逐项对应，`bias_robust_width`
-  推导链已更新为 1.2×b̂）、31 项纯设定（+2 项 anchor 收编 +7 项 EKF 收编），
-  合计 `7+2+11+31 = 51`。**没有一项能在文献里直接查到"这个数"**——这也是审计最该被记住的结论。
+  推导链已更新为 1.2×b̂）、36 项纯设定（+2 项 anchor 收编 +7 项 EKF 收编 +5 项 v2 新增），
+  合计 `7+2+11+36 = 56`。**没有一项能在文献里直接查到"这个数"**——这也是审计最该被记住的结论。
 - 3 项"曾想挂文献"的已按 B 节全部撤回，不再假装有出处。
 - 11 项可推导里 9 项误差 0%，说明原设计内部自洽，问题在**没把公式写进代码**——本次已补进 `config.py` 字段 docstring。
 - 两个从属关系被揭示：
