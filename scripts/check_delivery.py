@@ -68,8 +68,8 @@ from adlight.config import DEFAULT_CONFIG  # noqa: E402
 total = sum(len(dataclasses.fields(getattr(DEFAULT_CONFIG, f.name)))
             for f in dataclasses.fields(DEFAULT_CONFIG)
             if dataclasses.is_dataclass(getattr(DEFAULT_CONFIG, f.name)))
-if total != 51:
-    failures.append(f"config 参数总数 {total} ≠ 51（param-provenance.md 需同步）")
+if total != 56:
+    failures.append(f"config 参数总数 {total} ≠ 56（param-provenance.md 需同步）")
 
 # 6 全仓「N 项测试」声明 = 实际收集数（机械守卫 a）
 #    只核 README 会漏掉 docs/ 下的旧值（158 项曾残留三处），故扫全部 md。
@@ -162,5 +162,5 @@ if failures:
         print(" -", f)
     raise SystemExit(1)
 print(f"PASS：{len(MD)} 个 markdown、链接/图片/⟨?⟩/代码块、样例自检、"
-      f"参数计数 51、全仓测试数声明 {collected}、禁用串/旧峰位正则、"
+      f"参数计数 56、全仓测试数声明 {collected}、禁用串/旧峰位正则、"
       "real_stratify 表头与 README 偏倚数字（含语境）复算全通过")

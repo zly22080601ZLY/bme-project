@@ -36,6 +36,7 @@ from ..circular import circular_distance, circular_median
 from ..config import DEFAULT_CONFIG, AppConfig, bias_upper, target_cbtmin_clock
 from . import prc_model as prc
 from .gates import SAFE_SIGMA_H
+from .modes import classify_state, three_reference_shift
 
 
 # --------------------------------------------------------------------------- #
@@ -62,6 +63,17 @@ class NightContext:
     missing_rate: float = 0.0
     """观测日历跨度内缺失夜的比例，供安全模式文案按实际触发条件生成。"""
     clinical_interlock: bool = False
+    # --- v2 四状态与三参照（可选；不提供时保持 v1 行为）---
+    baseline_n: int = 7
+    """最近的有效夜数；< observe_min_nights 判 S0 观察（v2）。"""
+    quality_grade: str | None = None
+    """有效性门质量等级（A–D）；D → 冻结（v2）。"""
+    drift_se: float | None = None
+    """短期漂移 |d2| 的度量（与 drift_threshold_se 比较；v2）。"""
+    d1: float | None = None
+    d2: float | None = None
+    d3: float | None = None
+    """三参照差值（v2）；三者都给时 target_shift 用加权公式。"""
 
     def clock(self, t: float) -> float:
         """把内部时间换成钟点。"""
@@ -179,6 +191,12 @@ def target_shift(night: NightContext, cfg: AppConfig = DEFAULT_CONFIG) -> tuple[
     cap = cfg.planner.max_shift_per_day
     ratio = abs(night.offset) / night.spread_hours if night.spread_hours > 0 else 0.0
 
+    if night.d1 is not None and night.d2 is not None and night.d3 is not None:
+        want = three_reference_shift(night.d1, night.d2, night.d3, cfg=cfg)
+        return want, (
+            f"三参照加权：d1={night.d1:+.2f} d2={night.d2:+.2f} d3={night.d3:+.2f}"
+            f" → 目标相移 {want:+.2f} h"
+        )
     if night.phenotype in ("fragmented", "mixed"):
         return 0.0, "碎片化型：不追相位差，改用固定时间锚点重建规律"
     if ratio <= 0.4:
@@ -263,34 +281,46 @@ def build_plan(
         night = replace(night, cbtmin=cbtmin_override)
 
     if night.clinical_interlock:
-        return Plan(date=date, give_light=False, reason="S7 临床联锁生效：停光并转人工随访",
-                    state="S7", mode="frozen")
-    if night.degradation == "safe":
+        return Plan(date=date, give_light=False, reason="S3 临床联锁生效：停光并转人工随访",
+                    state="S3", mode="frozen")
+    if night.baseline_n < cfg.planner.observe_min_nights:
+        return Plan(date=date, give_light=False,
+                    reason=f"基线建立中：有效夜 {night.baseline_n} < {cfg.planner.observe_min_nights}，暂不出方案",
+                    state="S0", mode="observe")
+    if night.degradation == "safe" or night.quality_grade == "D":
         # 触发只按 σ_tau（ADR-0004：缺失率不单独决定降级）；
-        # 缺失率只作记录，不冒充触发条件。
+        # 缺失率只作记录，不冒充触发条件。v2：质量 D 也冻结。
         triggers: list[str] = []
         if night.tau_sigma >= SAFE_SIGMA_H:
             triggers.append(f"σ_tau = {night.tau_sigma:.3f} h")
         if night.missing_rate > 0.5:
             triggers.append(f"缺失率 {night.missing_rate:.0%}（仅记录）")
+        if night.quality_grade == "D":
+            triggers.append("质量 D 级")
         why = "、".join(triggers) if triggers else "安全门触发"
         return Plan(date=date, give_light=False,
                     reason=f"安全模式：{why}，冻结处方、保留监测",
-                    state="S6", mode="frozen")
+                    state="S3", mode="frozen")
+
+    md = classify_state(
+        baseline_n=night.baseline_n,
+        tau_sigma=night.tau_sigma,
+        quality_grade=night.quality_grade,
+        drift_se=night.drift_se,
+        clinical_interlock=False,
+        degradation=night.degradation,
+        cfg=cfg,
+    )
 
     target, why = target_shift(night, cfg)
     if target == 0.0:
         return Plan(date=date, give_light=False, reason=why, target_shift=0.0,
-                    state="S3", mode="maintenance")
+                    state=md.state, mode="maintenance" if md.state == "S2" else "normal")
 
-    # 维持钳制：σ_tau 超过 bias_robust_width（默认 1.2 h）即只做维持。
-    # 判据直接读 cfg.planner.bias_robust_width，与 gates.degrade 同一边界（`>`）；
-    # gates.degrade.factor 只是展示用的派生量，planner 不读取、也不由它落实。
-    cap = cfg.planner.max_shift_per_day
-    mode = "normal"
-    if night.tau_sigma > cfg.planner.bias_robust_width:
-        cap = cfg.planner.maintenance_cap
-        mode = "maintenance"
+    # 维持钳制：σ_tau 超过 bias_robust_width（默认 1.2 h）或短期漂移 → 维持档；
+    # 判据由 modes.classify_state 统一给出（与 gates.degrade 同源）。
+    cap = md.cap or 0.0
+    mode = "maintenance" if md.state == "S2" else "normal"
     target = max(-cap, min(cap, target))
 
     cands, rejected = _hard_filters(night, cfg)
@@ -328,7 +358,7 @@ def build_plan(
                 "内不稳定，弃权"
             ),
             target_shift=target,
-            state="S3",
+            state=md.state,
             mode=mode,
             alternatives=_top(ranked, 3, night),
             rejected=rejected[:60],
@@ -340,7 +370,7 @@ def build_plan(
             date=date,
             give_light=False,
             reason=f"今日不给光：最优候选仅比不给光好 {zero_cost - best.cost:.3f} h（< {p.ambiguity_margin}）",
-            target_shift=target, mode=mode,
+            target_shift=target, state=md.state, mode=mode,
             alternatives=_top(ranked, 3, night), rejected=rejected[:60],
         )
 
@@ -358,7 +388,7 @@ def build_plan(
         predicted_shift=round(best.shift, 3),
         target_shift=round(target, 3),
         confidence=_confidence(night, best, cfg),
-        state="S3",
+        state=md.state,
         mode=mode,
         constraints=_constraint_report(best, night, cfg),
         alternatives=_top(ranked[1:], 3, night),

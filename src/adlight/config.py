@@ -325,6 +325,18 @@ class PlannerParams:
     恒落维持档。旧值 1.0 与 σ_tau ≥ b̂ ≥ 1.0 互锁，导致纠正档对全部
     分型不可达（2026-12-10 修复，见 ADR-0003）。"""
 
+    # --- v2 三参照与模式判定（SET；2026-12-15 经用户确认）---
+    w_fluct: float = 0.15
+    """今日波动的权重（d1 = φ − B_s）。SET：今日波动多半是噪声，不追。"""
+    w_drift: float = 0.30
+    """短期漂移的权重（d2 = B_s − B_l）。SET。"""
+    w_target: float = 0.55
+    """长期差距的权重（d3 = B_l − T）。SET；三者之和 = 1。"""
+    observe_min_nights: int = 7
+    """基线建立所需的最少有效夜数；不足则 S0 观察（不出方案）。SET。"""
+    drift_threshold_se: float = 1.0
+    """|d2| 超过该值（单位：SE）判短期漂移 → 维持档（S2）。SET。"""
+
 
 @dataclass(frozen=True)
 class SafetyParams:
