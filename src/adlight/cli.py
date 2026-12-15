@@ -120,7 +120,7 @@ def assemble(
     b = bias if bias is not None else bias_upper(ph, cfg)
     sigma_rand = cfg.anchor.sigma_thermal if (use_thermal and len(estimates) > 1) else cfg.anchor.sigma_behavioral
     sigma_est = error_budget.tau_sigma(b, sigma_rand, nights)
-    # 三处判据（degrade / next_state / build_plan）共用同一个量化后的 σ_tau：
+    # 各处判据（degrade / modes / build_plan）共用同一个量化后的 σ_tau：
     # 调用方若各自 round，1.2001 会被 planner 收成 1.2、degrade 仍按 1.2001，
     # 同一张卡出现「维持档 0.25 h」与「纠正档 0.5 h」。量化精度 0.001 h，
     # 与卡片展示口径一致。阈值读 cfg.planner.bias_robust_width，改 config 三处一起生效。
@@ -129,7 +129,7 @@ def assemble(
     # 误差预算「显示」口径：单夜 σ 用 assemble 产出的**融合锚 σ**（est.sigma，
     # anchors.fuse 的输出），不再按通道硬选 config.anchor.sigma_thermal(0.6)
     # 或 sigma_behavioral(1.45)。否则卡片上方「融合 CBTmin 的 σ」与下方
-    # 误差预算表的 σ 是两套数，同一页两个口径。degrade / state_machine 仍用
+    # 误差预算表的 σ 是两套数，同一页两个口径。degrade / modes 仍用
     # sigma_rand（单夜随机 σ，决策判据），与本显示口径分开，参数不变。
     sigma_fused = est.sigma
 
@@ -150,7 +150,7 @@ def assemble(
         d3=d3,
     )
     plan = planner.build_plan(night, cfg, date=_date.today().isoformat())
-    # v2：状态来自 planner 的四状态判定（plan.state / plan.mode），不再用 state_machine
+    # v2：状态来自 planner 的四状态判定（plan.state / plan.mode），不再用旧状态机
     st, st_note = plan.state, plan.mode
 
     # --- v2：照护者两次确认（演示默认执行）+ 执行确认门 ---

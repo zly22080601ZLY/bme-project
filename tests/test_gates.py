@@ -87,7 +87,7 @@ class TestDegrade(unittest.TestCase):
 
 
 class TestDegradeWiring(unittest.TestCase):
-    """调用方链路：degrade / next_state / build_plan 必须共用量化后的 σ_tau 与同一 cfg。
+    """调用方链路：degrade / modes / build_plan 必须共用量化后的 σ_tau 与同一 cfg。
 
     旧缺口：cli.assemble 与 plan_real.build_card 只把 round(τ,3) 交给
     NightContext，degrade 用未舍入值 → (1.2, 1.2005) 区间同一张卡出现
