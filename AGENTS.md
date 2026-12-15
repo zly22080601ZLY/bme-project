@@ -6,7 +6,7 @@
 ## 一句话背景
 
 BME1101 课程项目 `adlight`：面向 AD 居家患者的准闭环自适应光疗系统，四层包
-`sensing → decision → execution → feedback`。核心算法只依赖标准库；真实数据（RESILIENT）
+`sensing → decision → caregiver → execution`（v2，ADR-0008）。核心算法只依赖标准库；真实数据（RESILIENT）
 **不入库**（`data/**` 已被 `.gitignore` 忽略）。
 
 ## 铁律（违反任何一条都算失败）
@@ -62,7 +62,7 @@ BME1101 课程项目 `adlight`：面向 AD 居家患者的准闭环自适应光�
 
 `<层>: <中文动词短语>`
 
-层取值：`sensing` / `decision` / `execution` / `feedback` / `ui` / `validation` / `scripts` / `docs` / `chore`。
+层取值：`sensing` / `decision` / `caregiver` / `execution` / `ui` / `validation` / `scripts` / `docs` / `chore`。
 示例：`decision: PRC 原点改为 CBTmin`；`docs: 补充 git 上手说明`。
 
 ## PR 标题格式
