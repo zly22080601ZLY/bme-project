@@ -35,6 +35,9 @@ BaselineChoice(date, weights={"sleep": 1.0, "thermal": 1.0, "activity": 1.0})
 `BaselineChoice.weights` 每位取 **1.0（纳入）/ 0.5（降权，默认 `weight_down`）/ 0.0（不纳入）**；
 默认全 1.0，不操作时与 v1 一致。两者互相独立：不执行 ≠ 不入基线；不入基线 ≠ 不给光。
 
+UI 侧的反向输入只剩这两项确认：原「患者状态 / 用药变化 / 手动给光」三组输入全部删除
+（`docs/50-ui/README.md` 已同步改写；如需照明控制，另作独立功能）。
+
 ### D3 个人基线迁入感知层
 
 `Baseline` 随有效性门迁至 `sensing/`；感知层输出 `SensingOutput`：

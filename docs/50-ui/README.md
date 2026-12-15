@@ -41,71 +41,54 @@
 照护者不关心"距 CBTmin 3.7 小时"，只关心"07:15 开灯"。τ 留在 tooltip / 文档里。
 CBTmin 用一条竖线标出，禁光区和无治疗窗用底色标出，这样"为什么不能在那个点给光"一眼可见。
 
-## 照护者操作台（交互）
+## 照护者操作台（v2：只剩两次确认）
 
-除展示之外，界面还支持**反向输入**：照护者录入患者状态、用药变化，或直接下达给光指令。
-实现在 `ui/interaction.js`（渲染 `ui/app.js`、样式 `ui/styles.css`），入口是 `index.html`
-里的「照护者操作台」一节（2026-12-10 恢复接入总站外壳；样式作用域 `.caregiver-console`，
-与 site.css 共存，加载顺序 `sample_plan.js → app.js → interaction.js`）。
+> **v2 结构（ADR-0008，文档先行）**：照护者的反向输入只剩两次确认。原「患者状态 / 用药变化 / 手动给光」三组输入删除；代码迁移在后续 PR 完成。
 
-### 三组输入
-
-| 组 | 字段 | 影响 |
+| 确认 | 输入（只读） | 输出 |
 |---|---|---|
-| ① 患者状态 | 睡眠时长、夜间觉醒次数、日间嗜睡、傍晚激越、离床/跌倒 | 只做记录与摘要，导出后供后端重算 |
-| ② 用药变化 | 新增镇静药、β 阻滞剂、抗精神病药、房颤、备注 | **直接切换状态机**：镇静药/抗精神病药 → S5，房颤 → S7，β 阻滞剂 → 心率通道降权 |
-| ③ 手动给光 | 起止时刻、照度、光谱 | 覆盖系统建议，触发即时约束校验 |
+| ① 今日方案确认 | 给不给光、起止、剂量、一句理由、分型 | 执行 / 不执行（+ 自由文本原因） |
+| ② 基线纳入确认 | **当日基线**（中位数 ± 四分位带）+ 常态性门标出的可疑项（stream / metric / z / 建议） | 每一项选 **纳入(1.0) / 降权(0.5) / 不纳入(0.0)** |
 
-### 校验规则（只做时间域硬约束）
+### 删除的三组输入
 
-| 约束 | 来源 | 判定 |
+| 组 | 原字段 | 处置 |
 |---|---|---|
-| 与睡眠段重叠 | `config.planner.sleep_padding` | 禁止 |
-| CBTmin 邻域 | `config.planner.safety_zone`（±1.7 h） | 禁止 |
-| 无治疗窗 | `config.planner.dead_zone`（6.7–12.7 h） | 禁止 |
-| 后移段距就寝 | `config.planner.delay_to_bedtime`（3 h） | 禁止 |
-| 单次剂量上限 | `config.planner.max_executable_dose`（1.5 kEDI·h） | 禁止 |
-| 夜间光谱照度 | `config.safety.night_illuminance_cap`（10 kEDI） | 禁止 |
+| ① 患者状态 | 睡眠时长、夜间觉醒次数、日间嗜睡、傍晚激越、离床/跌倒 | **删除** |
+| ② 用药变化 | 新增镇静药、β 阻滞剂、抗精神病药、房颤、备注 | **删除**（原触发 S5/S7；v2 已无事件驱动状态） |
+| ③ 手动给光 | 起止时刻、照度、光谱 | **删除**（治疗光由 decision → 照护者确认门决定；如需照明控制，另作独立功能） |
 
-**阈值一律从 `sample_plan.json` 的 `config` 读取**，不在 JS 里写死——否则 `config.py` 一改，前端就漂移。
-`max_executable_dose` 已随 A1 移进 `config.PlannerParams`，前端（`interaction.js` 与
-`demo/today/io.js`）直接读 `PL.max_executable_dose`；旧 payload 缺该键时回退 1.5，
-保证不重新导出 `sample_plan.json` 也能跑。
+### 前端校验（v2）
 
-### 刻意不做的事
+只校验两项确认的完整性：
 
-**不在前端重算 PRC 相移。** 校验只回答"这个时点在时间域上允不允许"，不预测"能移多少小时"。
-相移预测是 `decision/prc_model.py` 的职责，前端复刻一份必然漂移。
+- `PlanConfirmation.accepted` 必填；`accepted=false` 时 `reason` 选填（自由文本）
+- `BaselineChoice.weights` 每个 stream ∈ {0, 0.5, 1}，默认 1
 
-代价是：照护者手动指定的时点，界面只能说"约束通过"，不能说"预计前移 0.4 h"。
-要得到后者，把导出的 JSON 交给后端重跑。
+**不再在前端做时间域硬约束校验**——处方翻译与约束在 decision / execution 层。
 
 ### 导出的数据契约
 
 ```json
 {
-  "schema": "adlight.caregiver-input/1",
-  "subject": { "pid": "SYN-001", "date": "2026-11-30" },
-  "patient_state": { "sleep_hours": 7.5, "awakenings": 6, "daytime_sleepiness": 4,
-                     "agitation": "none", "night_event": false },
-  "medication": { "sedative_new": false, "beta_blocker": false,
-                  "antipsychotic_change": false, "atrial_fibrillation": false, "note": "" },
-  "manual_command": { "start_clock": "07:00", "end_clock": "07:30", "duration_min": 30,
-                      "illuminance_kedi": 2.3, "dose_kedi_h": 1.15, "spectrum": "morning" },
-  "precheck": { "state": "S3", "blocked": false, "issues": [] },
-  "base_plan": { "give_light": true, "clock": { "...": "..." }, "dose_kedi_h": 0.38 }
+  "schema": "adlight.caregiver-input/2",
+  "subject": { "pid": "SYN-001", "date": "2026-12-15" },
+  "plan": { "give_light": true, "clock": { "...": "..." }, "dose_kedi_h": 0.38, "reason": "..." },
+  "plan_confirmation": { "accepted": true, "reason": null, "confirmed_at": "2026-12-15T08:02:00+08:00" },
+  "normality_hints": [
+    { "stream": "sleep", "metric": "SE", "z": 2.1, "suggestion": "exclude" }
+  ],
+  "baseline_choice": { "weights": { "sleep": 0.5, "thermal": 1.0, "activity": 1.0 } }
 }
 ```
 
-`manual_command` 为 `null` 表示未启用覆盖。`precheck.blocked = true` 时**不应执行**。
-示例中 `base_plan.dose_kedi_h = 0.38` 是当前 payload 的方案剂量（随 config 漂移，
-以导出的 `sample_plan.json` 为准）；`manual_command.dose_kedi_h = 1.15` 是照度 × 时长
-（2.3 kEDI × 0.5 h），两者口径不同。
+`plan_confirmation.accepted = false` 时当日不执行（`deferred`），不亮灯。
+`baseline_choice.weights` 的 0 / 0.5 / 1 分别为不纳入 / 降权 / 纳入。
 
 ### 本地保存
 
 输入按 `adlight:caregiver:<pid>:<date>` 存在浏览器 localStorage，不上传。
-换患者或换日期会读不到旧输入，这是有意的——避免把昨天的用药状态带到今天。
+换患者或换日期会读不到旧输入，这是有意的——避免把昨天的确认带到今天。
 
 ### 验证
 
@@ -113,11 +96,7 @@ CBTmin 用一条竖线标出，禁光区和无治疗窗用底色标出，这样"
 node ui/check_logic.js   # 人工步骤：本机需 Node；CI 无 node，不跑此校验
 ```
 
-用最小假 DOM 跑 8 个场景（正常时段、CBTmin 邻域、无治疗窗、睡眠段内、剂量超限、
-镇静药 S5、房颤 S7、未启用覆盖），验证每条硬约束确实被触发。**人工运行**：CI 流水线
-没有 node，不自动跑本脚本；提交前由人工在本机执行并确认全绿。断言常数一律从
-`ui/sample_plan.json` 推导（safety_zone / dead_zone / max_executable_dose /
-sleep_end_t），不在脚本里复制字面量。
+旧脚本测的是 v1 交互（8 个硬约束场景 / S5 / S7）；v2 改为测两次确认与三选一权重，由对应 PR 更新。
 
 ## 尚未做
 
