@@ -1,10 +1,10 @@
 // 由 scripts/export_ui.py 生成，勿手改
 // 生成命令：uv run python scripts/export_ui.py --target demo --tendency early --scenario delayed
-// 生成日期：2026-12-10
+// 生成日期：2026-12-15
 window.TODAY_PLAN = {
   "meta": {
     "version": "0.2.0",
-    "generated": "2026-12-10",
+    "generated": "2026-12-15",
     "pid": "SYN-001",
     "nights": 7,
     "use_thermal": true,
@@ -76,8 +76,8 @@ window.TODAY_PLAN = {
     "strategy": "前移：晨间前移窗给光，单日 ≤ 0.5 h"
   },
   "state": {
-    "code": "S3",
-    "note": "闭环：可出次日方案"
+    "code": "S2",
+    "note": "maintenance"
   },
   "degradation": {
     "level": "reduced",
@@ -86,7 +86,7 @@ window.TODAY_PLAN = {
   },
   "plan": {
     "give_light": true,
-    "reason": "纠正档（偏移 1.4 离散度(SD)），目标相移 -0.50 h；候选按代价排序取最优（实际目标 -0.25 h，maintenance 模式）",
+    "reason": "三参照加权：d1=+23.25 d2=+0.00 d3=+1.50 → 目标相移 -0.50 h；候选按代价排序取最优（实际目标 -0.25 h，maintenance 模式）",
     "clock": {
       "start": "07:15",
       "end": "07:45",
@@ -213,6 +213,32 @@ window.TODAY_PLAN = {
       "mode": "maintenance"
     }
   ],
+  "caregiver": {
+    "plan_confirmation": {
+      "accepted": true,
+      "reason": null
+    },
+    "baseline_choice": {
+      "weights": {
+        "sleep": 1.0,
+        "thermal": 1.0,
+        "activity": 1.0
+      }
+    }
+  },
+  "execution": {
+    "status": "executed",
+    "reason": null,
+    "command": {
+      "start_clock": "07:30",
+      "duration_min": 30,
+      "illuminance_kedi": 0.76,
+      "spectrum": "晨间：短波富集，含 480 nm 峰（黄光滤除）",
+      "ramp_seconds": 60,
+      "auto_off_min": 35,
+      "cooldown_min": 5
+    }
+  },
   "budget": {
     "bias_h": 1.5,
     "sigma_night_h": 0.82,
@@ -980,7 +1006,12 @@ window.TODAY_PLAN = {
       "lam": 0.01,
       "mu": 0.2,
       "ambiguity_margin": 0.05,
-      "bias_robust_width": 1.2
+      "bias_robust_width": 1.2,
+      "w_fluct": 0.15,
+      "w_drift": 0.3,
+      "w_target": 0.55,
+      "observe_min_nights": 7,
+      "drift_threshold_se": 1.0
     },
     "target": {
       "cbtmin_clock_typical": 3.5,
