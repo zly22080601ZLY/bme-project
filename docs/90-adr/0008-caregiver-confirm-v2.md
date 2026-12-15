@@ -27,11 +27,16 @@
 ### D2 新增照护者确认层，只有两个契约
 
 ```python
+NormalityHint(date, stream, metric, z, suggestion)                 # 常态性门给照护者的提示
 PlanConfirmation(date, accepted, reason=None, confirmed_at=None)   # 今日方案确认
-BaselineChoice(date, sleep=True, thermal=True, activity=True)      # 基线纳入确认
+BaselineChoice(date, weights={"sleep": 1.0, "thermal": 1.0, "activity": 1.0})
 ```
 
-两者互相独立：不执行 ≠ 不入基线；不入基线 ≠ 不给光。
+`BaselineChoice.weights` 每位取 **1.0（纳入）/ 0.5（降权，默认 `weight_down`）/ 0.0（不纳入）**；
+默认全 1.0，不操作时与 v1 一致。两者互相独立：不执行 ≠ 不入基线；不入基线 ≠ 不给光。
+
+UI 侧的反向输入只剩这两项确认：原「患者状态 / 用药变化 / 手动给光」三组输入全部删除
+（`docs/50-ui/README.md` 已同步改写；如需照明控制，另作独立功能）。
 
 ### D3 个人基线迁入感知层
 
@@ -42,8 +47,10 @@ baseline_n / quality / rejected`。`offset = wrap(φ − baseline_median)`。
 ### D4 有效性门迁入感知层；常态性门留在决策层，只提示
 
 - 有效性门删「物理不可能」：量程越界、设备故障、脱戴、相邻样本尖峰跳变；
-- 常态性门判「不像他平时」，只出提示“建议不纳入基线”，不删数据；
-- 哪几路数据进基线，由照护者勾选（`BaselineChoice`）决定。
+- 常态性门判「不像他平时」，只出提示 `NormalityHint`（stream / metric / z / 建议），不删数据；
+- UI 始终显示「当日基线」（中位数 ± 四分位带）+ 常态性提示，照护者对每一项三选一
+  （纳入 1.0 / 降权 0.5 / 不纳入 0.0），写入 `BaselineChoice.weights`；
+- 感知层的 `Baseline` 用**加权**中位数与加权四分位；权重 0 的数据保留但不进基线。
 
 ### D5 目标相移改为三参照加权
 
@@ -64,17 +71,22 @@ d1 + d2 + d3 = φ − T
 
 权重之和为 1：三段同向时结果等于总差距（再被 cap 截断），权重只在符号不一致时起作用。
 
-### D6 状态机收敛为五档模式判定
+### D6 状态机收敛为四状态判定
 
-| 模式 | 判据 | cap |
-|---|---|---|
-| `nothing` | 无有效夜 | — |
-| `observe` | `baseline_n < 7` | 0 |
-| `maintenance` | `σ_tau > 1` 或 `\|d2\| > 1 SE` | 0.25 |
-| `frozen` | `σ_tau ≥ 3` 或 `quality == D` | — |
-| `normal` | 其余 | 0.5 |
+判定接在 decision 层入口（组装参照之后、三参照加权之前），输出 `state + cap`：
 
-优先级：`frozen > nothing > observe > maintenance > normal`。
+| 状态 | 名称 | 判据 | decision 动作 | cap |
+|---|---|---|---|---|
+| **S0** | 观察 | 无有效夜，或 `baseline_n < 7` | 不出方案，只记录 | — |
+| **S1** | 正常 | 非 S0/S3，且 `σ_tau ≤ 1.2`（沿用 `bias_robust_width`）、`\|d2\| ≤ 1 SE` | 出方案（可纠正） | 0.5 |
+| **S2** | 维持 | `σ_tau > 1.2` 或 `\|d2\| > 1 SE`（且未到 S3） | 出维持方案 | 0.25 |
+| **S3** | 冻结 | `σ_tau ≥ 3` 或 `quality == D` | 不出方案，转人工 | — |
+
+优先级：`S3 冻结 > S0 观察 > S2 维持 > S1 正常`；S0 / S3 在入口直接返回，不再进目标相移与候选枚举。
+旧 S4（夜间守护）移出（时刻不是状态）；S5（用药暂停）/ S7（临床联锁）依赖事件，v2 删除。
+弃权不是状态（它是 cost 比较后的结果）。
+
+**关于维持阈值**：沿用 `bias_robust_width = 1.2`（含 b̂ 的 `σ_tau`）——1.0 会与 `b̂ ≥ 1.0` 互锁（2026-12-10 记录）。
 
 ### D7 执行层增加照护者确认门
 
@@ -83,6 +95,28 @@ Plan ──► to_command ──► LightCommand ──► PlanConfirmation.acce
 ```
 
 `plan.give_light=False` 时不问照护者（直接 `nothing`）；`deferred` 时保留 `command` 作记录、不亮灯。
+
+### D8 删除夜间门控
+
+`night_gate` / `NightInput` / `NightDecision` / `revoke_on_sleep_sign` 删除：零调用、
+输入（床垫体动 / 腕表体动 / 照护者实时确认）无数据源、无时间戳（“±10 min 同向”结构上无法实现）、
+10 lx 非疗效（Brown 2022 的夜间暴露限制只是避免干扰睡眠）。对应测试一并删除；
+v2 不再提供夜间照明。
+
+### D9 execution 删除 L2 / L3
+
+`DayContext`、`DayBudget`、`PrescriptionWindow`、`window_from_plan`、`same_lobe`、`to_segments`、
+`LiveState`、`SegmentDecision`、`segment_gate`、`to_night_input`、`night_segments`、`LightSegment`
+全部删除。理由：L2 的输入（当日状态录入）已随 UI 简化删除；L3 的输入（体动设备）未接入。
+
+v2 的 execution 只剩 `to_command` + `LightCommand` + `SPECTRUMS` + 照护者确认门 `execute()`。
+代价：失去当日平移、剂量减档、分段与冷却、实时门控。
+
+### D10 删除 Channel / channel_weights / CONTEXT_VALIDITY
+
+`Channel`、`channel_weights`、`CONTEXT_VALIDITY`（情境效度 v：镇静药 0.3 / β 阻滞剂 0.4 / 房颤 0.2）
+删除：零调用；v 的输入（用药变化）已随 UI 简化删除；相位加权由 `sensing.anchors.fuse` 的 σ 加权承担。
+`docs/40-safety` 的“通道不适格”“至少保留一个通道”两行一并删除。
 
 ## 理由
 
@@ -97,7 +131,8 @@ Plan ──► to_command ──► LightCommand ──► PlanConfirmation.acce
 - 基线纳入完全依赖人工勾选：漏勾 / 误勾会直接改变基线，且没有自动兜底。
 - 原 S5（用药暂停）/ S7（临床联锁）失去事件驱动的自动触发；临床禁忌只能靠“不执行 + 自由文本”。
 - 权重 0.15 / 0.30 / 0.55 是提案值，尚无数据支撑。
-- 无迟滞：若需要“进入冻结后需连续正常才解除”，必须额外保留 `previous_mode`。
+- 无迟滞：若需要“进入冻结后需连续正常才解除”，必须额外保留 `previous_state`。
+- 夜间不再提供任何照明：若将来需要夜间安抚光，应作为独立的安全功能重新设计（需设备接入与证据）。
 
 ## 验证 / 待办
 
@@ -117,3 +152,6 @@ Plan ──► to_command ──► LightCommand ──► PlanConfirmation.acce
 
 - 本 ADR 合并后，README 与 `docs/20-layers/**` 描述的是 v2 目标结构；当前 `main` 的代码仍是 v1。
 - ADR-0007 的其余决定（D1–D6、D8、D9）继续有效。
+- **参数取值已确认**：新参数 `w=0.15/0.30/0.55`、`observe_min_nights=7`、`drift_threshold_se=1.0`、
+  `weight_down=0.5`、清洗阈值按方案；**维持触发沿用 `bias_robust_width=1.2`**；
+  其余沿用：单日上限 0.5、维持上限 0.25、冻结 `SAFE_SIGMA_H=3.0`、弃权 `ambiguity_margin=0.05`。

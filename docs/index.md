@@ -13,7 +13,7 @@
 | 3.4 基线与分型 | 基线 → [`20-layers/sensing/`](20-layers/sensing/README.md)；分型 → [`20-layers/decision/`](20-layers/decision/README.md) | `adlight.sensing.baseline`（v2）、`adlight.decision.phenotyping` |
 | 3.5 PRC 与次日方案 | [`20-layers/decision/`](20-layers/decision/README.md) + [`decision/prc-curve.svg`](20-layers/decision/prc-curve.svg) | `adlight.decision.prc_model`、`planner` |
 | 3.6 三参照权重与模式判定 | [`20-layers/decision/`](20-layers/decision/README.md) | `adlight.decision.planner`、`state_machine` |
-| 3.7 执行层与夜间门控 | [`20-layers/execution/`](20-layers/execution/README.md) | `adlight.execution.light` |
+| 3.7 执行层与照护者确认门 | [`20-layers/execution/`](20-layers/execution/README.md) | `adlight.execution.light` |
 | 3.8 照护者确认层 | [`20-layers/caregiver/`](20-layers/caregiver/README.md) | `adlight.caregiver.confirm`（v2） |
 | 3.9 安全约束 | [`40-safety/`](40-safety/README.md) | `adlight.config.SafetyParams` |
 | 四、创新点 | [`90-adr/`](90-adr/README.md) | 决策记录 |
@@ -26,7 +26,7 @@
 sensing   →  validity / anchors / thermal / baseline / phase / quality / io / readers
 decision  →  gates（常态性门）/ phenotyping / prc_model / planner / state_machine
 caregiver →  confirm（今日方案确认 / 基线纳入确认）
-execution →  light（光参数 + 夜间三级确认 + 照护者确认门）
+execution →  light（光参数 + 照护者确认门；夜间门控 v2 删除）
 公共      →  circular（圆周统计单一实现源：wrap / wrap_pm / circular_median）
 ```
 
