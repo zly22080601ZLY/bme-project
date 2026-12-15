@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>照护者平台 · adlight</title>
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="platform.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">◐</span>
+    <span><b>adlight</b> · 照护者平台</span>
+    <span class="tag">演示数据 · SYN-001</span>
+  </div>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="主导航">
+    <button class="tab is-active" data-view="today" role="tab" aria-selected="true">今日</button>
+    <button class="tab" data-view="baseline" role="tab" aria-selected="false">基线</button>
+    <button class="tab" data-view="history" role="tab" aria-selected="false">历史</button>
+    <button class="tab" data-view="settings" role="tab" aria-selected="false">设置与导出</button>
+  </nav>
+</header>
+
+<main class="wrap">
+  <!-- 今日 -->
+  <section id="view-today" class="view">
+    <div class="page-head">
+      <div>
+        <h1>今日</h1>
+        <p class="muted" id="todayMeta">—</p>
+      </div>
+      <div class="chips">
+        <span class="chip" id="chipState">—</span>
+        <span class="chip" id="chipPheno">—</span>
+        <span class="chip" id="chipCbt">—</span>
+      </div>
+    </div>
+
+    <div class="grid two">
+      <article class="card plan">
+        <div class="card-head">
+          <h2>今日给光方案</h2>
+          <span class="pill" id="planMode">—</span>
+        </div>
+        <div class="plan-main">
+          <div class="plan-clock" id="planClock">—</div>
+          <div class="plan-sub" id="planSub">—</div>
+        </div>
+        <ul class="facts">
+          <li><span>时长</span><b id="fDur">—</b></li>
+          <li><span>照度</span><b id="fIllum">—</b></li>
+          <li><span>剂量</span><b id="fDose">—</b></li>
+          <li><span>预测相移</span><b id="fShift">—</b></li>
+        </ul>
+        <p class="reason" id="planReason">—</p>
+        <details class="why">
+          <summary>为什么是这个时点</summary>
+          <ol id="planConstraints"></ol>
+        </details>
+      </article>
+
+      <article class="card confirm">
+        <div class="card-head">
+          <h2>① 今日方案确认</h2>
+          <span class="pill" id="confirmPill">尚未确认</span>
+        </div>
+        <p class="muted">照护者只做两次确认。不执行 ≠ 不入基线。</p>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="btnAccept">执行</button>
+          <button type="button" class="btn ghost" id="btnDecline">不执行</button>
+        </div>
+        <label class="field" for="declineReason">不执行的原因（选填）</label>
+        <input type="text" id="declineReason" class="input" placeholder="例如：今天要出门 / 患者不适" autocomplete="off">
+        <div class="note" id="confirmNote" aria-live="polite"></div>
+      </article>
+    </div>
+
+    <article class="card">
+      <div class="card-head">
+        <h2>② 基线纳入确认</h2>
+        <span class="pill" id="baselineCount">—</span>
+      </div>
+      <p class="muted">每路数据选 纳入(1.0) / 降权(0.5) / 不纳入(0)；只影响基线更新，不影响当日执行；权重 0 的数据保留但不进基线。</p>
+      <div class="streams" id="streamGrid"></div>
+      <div class="hints" id="hintList"></div>
+      <div class="preview" id="baselinePreview">
+        <div class="pv-main">
+          <span class="pv-k">当日基线（加权中位数）</span>
+          <b id="bMedian">—</b>
+          <span class="pv-band" id="bBand">—</span>
+        </div>
+        <div class="pv-side">
+          <span class="pv-k">参与样本</span>
+          <b id="bN">—</b>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card-head">
+        <h2>近 14 夜 · 基线</h2>
+        <span class="legend">
+          <i class="dot sleep"></i>睡眠
+          <i class="dot thermal"></i>皮温
+          <i class="dot activity"></i>活动
+          <i class="dot band"></i>加权基线带
+        </span>
+      </div>
+      <svg id="baselineChart" viewBox="0 0 900 280" role="img" aria-label="近 14 夜基线图"></svg>
+    </article>
+  </section>
+
+  <!-- 基线 -->
+  <section id="view-baseline" class="view" hidden>
+    <div class="page-head">
+      <div>
+        <h1>基线</h1>
+        <p class="muted">近 14 夜逐夜取值与当前纳入权重；改权重在本页与「今日」页共用一个状态。</p>
+      </div>
+    </div>
+    <article class="card">
+      <div class="card-head">
+        <h2>逐夜数据</h2>
+        <span class="pill" id="baselineWeightsText">—</span>
+      </div>
+      <div class="table-wrap"><table class="data-table" id="baselineTable"></table></div>
+    </article>
+  </section>
+
+  <!-- 历史 -->
+  <section id="view-history" class="view" hidden>
+    <div class="page-head">
+      <div>
+        <h1>历史</h1>
+        <p class="muted">本机保存的确认记录（localStorage；不上传）。</p>
+      </div>
+    </div>
+    <article class="card">
+      <div class="card-head">
+        <h2>确认记录</h2>
+        <button type="button" class="btn ghost small" id="btnHistoryClear">清空本机记录</button>
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </article>
+  </section>
+
+  <!-- 设置与导出 -->
+  <section id="view-settings" class="view" hidden>
+    <div class="page-head">
+      <div>
+        <h1>设置与导出</h1>
+        <p class="muted">导出 adlight.caregiver-input/2；导入可恢复确认。</p>
+      </div>
+    </div>
+    <article class="card">
+      <div class="card-head"><h2>导出 / 导入</h2></div>
+      <div class="btn-row">
+        <button type="button" class="btn primary" id="btnExport">导出确认 JSON</button>
+        <label class="btn ghost" for="importFile">导入 JSON</label>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+        <button type="button" class="btn ghost" id="btnReset">恢复默认</button>
+      </div>
+      <pre class="export-preview" id="exportPreview"></pre>
+    </article>
+    <article class="card">
+      <div class="card-head"><h2>演示数据说明</h2></div>
+      <p class="muted">本页数据为合成示例（SYN-001），仅用于演示交互与流程，不构成任何精度或疗效结论。真实数据请由后端导出后替换本页数据。</p>
+    </article>
+  </section>
+</main>
+
+<footer class="foot">adlight · 照护者平台（v2：只做两次确认）· 不归因、不记录患者状态/用药/手动给光</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

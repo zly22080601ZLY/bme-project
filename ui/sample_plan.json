@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": "0.2.0",
-    "generated": "2026-12-15",
+    "generated": "2026-12-16",
     "pid": "SYN-001",
     "nights": 7,
     "use_thermal": true,

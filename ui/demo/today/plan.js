@@ -1,10 +1,10 @@
 // 由 scripts/export_ui.py 生成，勿手改
 // 生成命令：uv run python scripts/export_ui.py --target demo --tendency early --scenario delayed
-// 生成日期：2026-12-15
+// 生成日期：2026-12-16
 window.TODAY_PLAN = {
   "meta": {
     "version": "0.2.0",
-    "generated": "2026-12-15",
+    "generated": "2026-12-16",
     "pid": "SYN-001",
     "nights": 7,
     "use_thermal": true,
@@ -86,7 +86,7 @@ window.TODAY_PLAN = {
   },
   "plan": {
     "give_light": true,
-    "reason": "三参照加权：d1=+23.25 d2=+0.00 d3=+1.50 → 目标相移 -0.50 h；候选按代价排序取最优（实际目标 -0.25 h，maintenance 模式）",
+    "reason": "三参照加权：d1=-0.75 d2=+0.00 d3=+1.50 → 目标相移 -0.50 h；候选按代价排序取最优（实际目标 -0.25 h，maintenance 模式）",
     "clock": {
       "start": "07:15",
       "end": "07:45",
