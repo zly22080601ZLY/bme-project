@@ -1,63 +1,26 @@
-"""决策层（一）：两道门、基线与降级。
+"""决策层（一）：常态性门与降级。
 
 对应中期汇报 3.3 节。核心纪律只有一句：
 **清洗只允许「有效性门」删数据，且必须带物理原因码；「常态性门」只标记、不删除。**
 这条纪律是为了让日落综合征——一个偏离常态的真实事件——不被当成伪迹删掉。
 
-本模块只做判断，不持有数据。
+v2（ADR-0008）：有效性门与 ``Baseline`` 已迁至感知层（``sensing/validity.py``、
+``sensing/baseline.py``）；本模块保留常态性门（只提示）与降级。为兼容旧 import，
+这里仍重新导出 ``validity_gate``、``GateDecision``、``Baseline``。
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from enum import Enum
-from statistics import median
+from dataclasses import dataclass
 
 from ..config import DEFAULT_CONFIG, AppConfig
-
-
-class GateDecision(str, Enum):
-    """有效性门的三种出口。"""
-
-    ACCEPT = "accept"
-    DELETE = "delete"
-    FLAG = "flag"
-
-
-# 物理原因码：删数据必须能落到其中一条（汇报 3.3 节）
-REASON_CODES = {
-    "not_worn": "脱戴：接触丢失、方差塌陷且均值阶跃 > 1 °C",
-    "fault": "故障：设备自检错误、时间戳回退",
-    "impossible": "物理不可能值：心率越界、温度超出生理范围、负步数",
-}
-
-
-@dataclass(frozen=True)
-class ValidityResult:
-    decision: GateDecision
-    reason_code: str | None = None
-    note: str = ""
-
-
-def validity_gate(
-    *,
-    missing_rate: float,
-    artifact_rate: float,
-    impossible_value: bool = False,
-) -> ValidityResult:
-    """有效性门：判断「可不可信」。只有它能删数据。
-
-    接线状态：已接入 validation/realdata 的逐夜清洗（2026-12-10）。
-    """
-    if impossible_value:
-        return ValidityResult(GateDecision.DELETE, "impossible", REASON_CODES["impossible"])
-    if artifact_rate >= 0.5:
-        return ValidityResult(GateDecision.DELETE, "fault", "伪迹率 ≥ 50%，整段不可用")
-    if missing_rate >= 0.9:
-        return ValidityResult(GateDecision.DELETE, "not_worn", "缺失 ≥ 90%，判为脱戴")
-    if missing_rate >= 0.5:
-        return ValidityResult(GateDecision.FLAG, None, "缺失 50%–90%，标记但不删")
-    return ValidityResult(GateDecision.ACCEPT)
+from ..sensing.baseline import Baseline, _quantile  # noqa: F401
+from ..sensing.validity import (  # noqa: F401
+    REASON_CODES,
+    GateDecision,
+    ValidityResult,
+    validity_gate,
+)
 
 
 @dataclass(frozen=True)
@@ -91,8 +54,9 @@ def normality_gate(
     真实事件的判据（汇报 3.3 节）：多通道一致 + 持续 ≥ 10 min + 跨天同钟点复现，
     或有照护者记录。伪迹通常只坏一个通道、秒级跳变、时间随机。
 
-    接线状态：待试点多通道数据接入后启用，当前无调用方（如实标注，
-    2026-12-10）。
+    v2：本门输出给照护者作提示（``NormalityHint``），由其在 纳入 / 降权 / 不纳入
+    中三选一；不再写事件档案。接线状态：待试点多通道数据接入后启用，
+    当前无调用方（如实标注，2026-12-10）。
     """
     flagged = abs(deviation_z) >= 2.0
     is_event = flagged and (
@@ -107,65 +71,6 @@ def normality_gate(
         recurring=recurring,
         caregiver_note=caregiver_note,
     )
-
-
-# --------------------------------------------------------------------------- #
-# 基线
-# --------------------------------------------------------------------------- #
-@dataclass
-class Baseline:
-    """分段自适应基线（汇报 3.4 节）。
-
-    - 窗口长度 N(d) = min(14, 3 + d)，随天数增长
-    - 只在「常态日」上估计；常态日不足 5 个只出点估计、不画带
-    - 用中位数与四分位距，不用均值 ± SD（单晚游走挪不动凌晨 2 点的中位数）
-    """
-
-    segment_id: int = 0
-    days: list[float] = field(default_factory=list)
-    values: list[float] = field(default_factory=list)
-
-    @property
-    def window(self) -> int:
-        return min(14, 3 + len(self.days))
-
-    def add(self, day: float, value: float) -> None:
-        self.days.append(day)
-        self.values.append(value)
-
-    def point(self) -> float | None:
-        if not self.values:
-            return None
-        return median(self.values[-self.window :])
-
-    def band(self) -> tuple[float, float] | None:
-        """四分位带；常态日不足 5 个返回 None（不画带）。"""
-        recent = self.values[-self.window :]
-        if len(recent) < 5:
-            return None
-        q = _quantile(recent, 0.75) - _quantile(recent, 0.25)
-        m = median(recent)
-        return (m - q, m + q)
-
-    def should_reset(self, new_value: float, change_point_sig: float, sd: float) -> bool:
-        """变点检验触发重置；重置前冻结（汇报 3.7 节）。
-
-        本函数只判两条：变点显著（sig ≥ 3.0）且新值偏离当前基线 ≥ 2 SD。
-        「无激越/跌倒/新增用药」属调用方在改写基线前应做的临床排除，
-        不在本函数判据内（2026-12-10 与实现对齐，删除旧「三条同时成立」表述）。
-        """
-        return change_point_sig >= 3.0 and abs(new_value - (self.point() or new_value)) >= 2 * sd
-
-
-def _quantile(xs: list[float], q: float) -> float:
-    if not xs:
-        raise ValueError("empty")
-    s = sorted(xs)
-    pos = (len(s) - 1) * q
-    lo = int(pos)
-    hi = min(lo + 1, len(s) - 1)
-    frac = pos - lo
-    return s[lo] * (1 - frac) + s[hi] * frac
 
 
 # --------------------------------------------------------------------------- #

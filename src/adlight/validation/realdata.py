@@ -36,7 +36,7 @@ from statistics import mean
 import numpy as np
 import pandas as pd
 
-from ..decision.gates import GateDecision, validity_gate
+from ..sensing.validity import GateDecision, validity_gate
 from ..decision.phenotyping import DirectionInput, FeatureInput, phenotype
 from ..sensing.anchors import SleepNight, circular_median, sleep_midpoint
 
