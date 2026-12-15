@@ -10,9 +10,10 @@
 - :mod:`adlight.sensing.readers`  公开数据集（RESILIENT）原始 CSV 读取
 """
 
-from . import anchors, quality, thermal  # noqa: F401
+from . import anchors, baseline, quality, thermal, validity  # noqa: F401
+from .output import SensingOutput  # noqa: F401
 
-__all__ = ["anchors", "quality", "thermal"]
+__all__ = ["anchors", "baseline", "quality", "thermal", "validity", "SensingOutput"]
 
 # 为什么包级只导入 anchors/quality/thermal：io 与 readers 依赖 pandas，
 # 属可选依赖（AGENTS.md「核心算法只依赖标准库」）；包级导入它们会让
