@@ -112,6 +112,12 @@ v2 不再提供夜间照明。
 v2 的 execution 只剩 `to_command` + `LightCommand` + `SPECTRUMS` + 照护者确认门 `execute()`。
 代价：失去当日平移、剂量减档、分段与冷却、实时门控。
 
+### D10 删除 Channel / channel_weights / CONTEXT_VALIDITY
+
+`Channel`、`channel_weights`、`CONTEXT_VALIDITY`（情境效度 v：镇静药 0.3 / β 阻滞剂 0.4 / 房颤 0.2）
+删除：零调用；v 的输入（用药变化）已随 UI 简化删除；相位加权由 `sensing.anchors.fuse` 的 σ 加权承担。
+`docs/40-safety` 的“通道不适格”“至少保留一个通道”两行一并删除。
+
 ## 理由
 
 - 照护者系统只需要**确认**，不需要**记录与解释**；砍掉归因让界面与契约都收敛为两个字段。

@@ -30,8 +30,8 @@ night_illuminance_cap = 10.0   # melanopic EDI，Brown 2022
 ## 临床联锁（S7）
 
 房颤、急性病、眼科手术等触发 `clinical_interlock`，`build_plan` 直接返回不给光。
-注意：房颤时的心率属"通道不适格"（节律性丢失、不能作相位锚点），由联锁停用，
-**不借权重 v 的取值来判**——否则服镇静药的患者会因 v 一项丢掉主要锚点。
+注意：房颤时的心率节律性丢失、不能作相位锚点，由联锁停用。
+（v2 已删除 `Channel` / `channel_weights` / `CONTEXT_VALIDITY` 与权重 v。）
 
 ## 降级不是关灯
 
@@ -57,8 +57,8 @@ night_illuminance_cap = 10.0   # melanopic EDI，Brown 2022
 |---|---|---|
 | 有效性门：物理不可能值、伪迹 ≥50%、缺失 ≥90% → **删除**，且必须带原因码 | `sensing/validity.py`（v2 迁入；当前 `decision/gates.py`） | 该段不进任何后续计算 |
 | 常态性门：偏离 ≥2 SD → **只标记，不删除** | `decision/gates.py`（`normality_gate`） | 提示“建议不纳入基线”（v2；不再写事件档案） |
-| 通道不适格：`q·a·c < 0.3` 的通道不参与相位估计 | `decision/state_machine.py`（`Channel.eligible`） | 该通道剔除 |
-| 至少保留一个通道 | `decision/state_machine.py`（`channel_weights`） | 全被排除则降级到固定锚点，不用相位估计 |
+| ~~通道不适格：`q·a·c < 0.3` 的通道不参与相位估计~~ | ~~`decision/state_machine.py`（`Channel.eligible`）~~ | **v2 删除**（`Channel` / `channel_weights` 零调用；情境输入已随用药输入删除） |
+| ~~至少保留一个通道~~ | ~~`decision/state_machine.py`（`channel_weights`）~~ | **v2 删除** |
 | 温度通道方向检验：夜间 DPG 均值 − 日间 ≥ 0.4 °C | `sensing/thermal.py`（`diagnose`，`config.anchor.thermal_direction_gate`） | 不过则整条温度链路弃用 |
 | 温度通道增益门：峰谷差 ≥ 0.8 °C | `sensing/thermal.py`（`diagnose`，`config.anchor.amplitude_gate`） | 同上（效应器受损时可见地失效） |
 | 单族估计不得声称可靠性 | `sensing/anchors.py`（`fuse`） | `notes` 写入“无跨族校验” |
