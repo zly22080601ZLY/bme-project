@@ -11,9 +11,10 @@ prc_model.py    PRC（双高斯 + 剂量饱和），以 CBTmin 为原点
 planner.py      给光点反解（约束 + 反解 + 排序 + 弃权）
 ```
 
-另有 `prc.py`（遗留工程占位：正弦两叶 + S0–S9 状态机）与 `state_machine.py`
-（S0–S7 + 按不确定度降级）并存：前者**已不服务任何当前脚本**，保留仅为历史对照
-（2026-12-10 如实化）；当前处方状态机是 `state_machine.py` 那一套。见 ADR-0001、ADR-0004。
+另有 `prc.py`（遗留工程占位：正弦两叶）。原两套状态机（`prc.py` 的 S0–S9 与
+`state_machine.py` 的 S0–S7）已于 v2 删除，由 `modes.py` 的四状态判定取代；
+`prc.py` 仍保留正弦两叶占位模型（`hms` / `sample_curve` 等），但不再含状态机。
+见 ADR-0001、ADR-0004、ADR-0008。
 
 > **v2 结构（ADR-0008，文档先行）**：有效性门与 `Baseline` 迁至感知层；本层保留
 > 常态性门但只作提示；目标相移改为「今日基线 / ≥7 夜基线 / 目标」三参照加权；
@@ -251,23 +252,11 @@ max_shift_per_day` 只是展示用的派生量，由 `cli.assemble` 写进 paylo
 显示，planner 不读取；`missing_rate` 只进 note 文案、不触发。
 
 
-## 两套状态机到底用哪套（A7）
+## 两套状态机（已删除，历史对照）
 
-| | `decision/prc.py` 的 S0–S9 | `decision/state_machine.py` 的 S0–S7 |
-|---|---|---|
-| 用途 | 遗留工程占位（正弦两叶 + S0–S9 状态机），已不服务任何当前脚本，保留仅为历史对照 | 临床安全状态，`cli.assemble` / `scripts/plan_real.py` 走这套 |
-| 谁调用 | 无当前调用方（仅 `decision/__init__.py` 为兼容导出而导入）| `cli.py:24` 导入 `StateInput, next_state`；降级判据 `gates.degrade` |
-| S7 语义 | 临床联锁：停光并转人工随访（2026-12-10 与另一套及 planner 统一；旧「只提示不停光」作废）| 临床联锁（房颤、急性病），一律不给光 |
-| 是否进处方 | 否 | 是 |
-
-判据：**看 `plan.give_light` 从哪条链出来**。现行处方链是
-`cli.assemble` → `planner.build_plan`，它导入 `state_machine` 的 `next_state`
-与 `gates.degrade`，不导入 `prc.py` 的状态机；`planner.py:32` 导入的
-`prc_model` 是反解用的双高斯模型，与 `prc.py` 的正弦占位不是一回事。
-`prc.py` 的 S0–S9 已无调用方，保留仅作历史对照，**不是处方状态**。
-本报告 3.x 写到的 S3 / S6 / S7 一律指 `state_machine.py` 那一套。
-
-`prc.py` 的 S7 与 `clinical_interlock` 语义冲突是另一条独立缺陷，见 ADR-0007 备注。
-该冲突已于 2026-12-10 统一（三处 S7 均为「停光并转人工随访」）。
-
-> v2：状态机收敛为四状态判定（见文首），本节保留为当前实现的说明。
+v2 之前存在两套状态机：`decision/prc.py` 的 S0–S9（遗留工程占位）与
+`decision/state_machine.py` 的 S0–S7（临床安全状态，由 `cli.py` 的
+`next_state` 调用）。v2（ADR-0008）已**两者删除**：处方状态由
+`decision/modes.py` 的四状态判定给出（S0 观察 / S1 正常 / S2 维持 / S3 冻结）。
+`prc.py` 仍保留正弦两叶占位模型（`hms` / `sample_curve` 等），但不再含状态机。
+本节保留为历史说明。

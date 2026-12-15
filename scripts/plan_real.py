@@ -204,7 +204,7 @@ def build_card(p: readers.Participant, tz: str, cfg=DEFAULT_CONFIG,
     sigma_rand = cfg.anchor.sigma_behavioral
     tau_sigma = error_budget.tau_sigma(b, sigma_rand, len(nights))
     # 与 cli.assemble 同口径：量化后的 σ_tau 同时传给 degrade 与 NightContext，
-    # 避免各自 round 造成档位不一致（见 cli.py 注释）。离线卡片不调 next_state。
+    # 避免各自 round 造成档位不一致（见 cli.py 注释）。离线卡片不单独调状态判定（由 build_plan 内的四状态判定给出）。
     tau_sigma_disp = round(tau_sigma, 3)
     missing_rate = _missing_rate(df)
     deg = degrade(missing_rate=missing_rate, tau_sigma=tau_sigma_disp, cfg=cfg)

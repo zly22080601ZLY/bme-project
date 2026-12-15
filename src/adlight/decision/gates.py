@@ -90,7 +90,7 @@ class Degradation:
     """
 
 
-#: 安全模式（S6）的 σ_tau 阈值，h。与 decision/state_machine.next_state、
+#: 冻结（S3）的 σ_tau 阈值，h。与 decision/modes.classify_state、
 #: docs/40-safety/README.md 的表格一致。config.py 目前没有对应参数：按
 #: AGENTS.md 铁律 4，未经明确同意不擅自往参数真相源加字段，故在此单点
 #: 定义，避免 3.0 散落成多处字面量。
