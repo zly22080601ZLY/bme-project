@@ -101,6 +101,15 @@ Plan ──► to_command ──► LightCommand ──► PlanConfirmation.acce
 10 lx 非疗效（Brown 2022 的夜间暴露限制只是避免干扰睡眠）。对应测试一并删除；
 v2 不再提供夜间照明。
 
+### D9 execution 删除 L2 / L3
+
+`DayContext`、`DayBudget`、`PrescriptionWindow`、`window_from_plan`、`same_lobe`、`to_segments`、
+`LiveState`、`SegmentDecision`、`segment_gate`、`to_night_input`、`night_segments`、`LightSegment`
+全部删除。理由：L2 的输入（当日状态录入）已随 UI 简化删除；L3 的输入（体动设备）未接入。
+
+v2 的 execution 只剩 `to_command` + `LightCommand` + `SPECTRUMS` + 照护者确认门 `execute()`。
+代价：失去当日平移、剂量减档、分段与冷却、实时门控。
+
 ## 理由
 
 - 照护者系统只需要**确认**，不需要**记录与解释**；砍掉归因让界面与契约都收敛为两个字段。
