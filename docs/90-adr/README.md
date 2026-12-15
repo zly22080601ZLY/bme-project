@@ -18,6 +18,7 @@
 | [0005](0005-behavioral-anchor-fallback.md) | 行为锚保留但降为兜底 | 已采纳 |
 | [0006](0006-thermal-anchor.md) | 引入双点皮温作为第二锚点族 | 提案（待试点验证） |
 | [0007](0007-gates-event-vs-artifact.md) | 两道门分离事件与伪迹 | 提案（validity_gate 已接 realdata 逐夜清洗；normality_gate 待多通道） |
+| [0008](0008-caregiver-confirm-v2.md) | 照护者确认层：两次确认替代反馈层（v2） | 提案（文档先行；代码迁移待实施） |
 
 ## 模板
 

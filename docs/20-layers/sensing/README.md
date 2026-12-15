@@ -2,14 +2,28 @@
 
 > 对应中期汇报 2.3、3.2 节与表 2。代码：`adlight.sensing`
 
-## 只做一件事
+## 只做一件事（v2）
 
-把设备派生量变成**带不确定度的相位锚点**，不作临床判断。层的出口只有两个：
+把设备派生量变成**带不确定度的相位锚点**，不作临床判断。v2 增加两件事：有效性门清洗、
+个人基线（`Baseline`）与相对基线的 offset。出口扩为 `SensingOutput`：
 
 ```python
-AnchorEstimate(cbtmin, sigma, family, method)   # 单个锚点
-PhaseEstimate(cbtmin, sigma, family, branches)  # 融合结果
+SensingOutput(
+    cbtmin_clock, sigma_h, family,           # 融合后的相位、不确定度、来源族
+    offset_h,                                # wrap(φ − baseline_median)；基线未建好为 None
+    baseline_median, baseline_band, baseline_n,
+    quality, rejected,                       # 有效性门的结果与原因码
+)
 ```
+
+旧的两个出口（`AnchorEstimate` / `PhaseEstimate`）保留为中间结构。
+
+> **v2 结构（ADR-0008，文档先行）**：有效性门与 `Baseline` 迁入本层；代码迁移在后续 PR 完成。
+
+## 有效性门（v2 迁入）
+
+删的是**物理不可能**的数据：量程越界、设备故障（零方差段 / 时间戳回退）、脱戴、相邻样本的尖峰跳变。
+**不删**“偏离个人常态”的数据——那属于决策层的常态性门，且只提示、不删除（日落综合征是真实事件）。
 
 ## 两族锚点
 
