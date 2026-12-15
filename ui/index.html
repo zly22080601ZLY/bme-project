@@ -195,7 +195,7 @@
       <header class="sec-head rv">
         <span class="sec-idx">操作台 / CONSOLE</span>
         <h2>照护者操作台</h2>
-        <p class="sec-sub">录入患者状态、用药变化，或直接下达给光指令。输入只存在本机浏览器，不会上传；导出后会得到一份 JSON，供后端重算方案。数据由 <span class="mono">scripts/export_ui.py</span> 生成（<span class="mono">sample_plan.js</span>），合成数据仅作管线与下限验证。</p>
+        <p class="sec-sub">只做两次确认：① 今日方案执行 / 不执行；② 睡眠 / 皮温 / 活动 是否纳入基线（纳入 / 降权 / 不纳入）。输入只存在本机浏览器，不会上传；导出 <span class="mono">adlight.caregiver-input/2</span>。数据由 <span class="mono">scripts/export_ui.py</span> 生成（<span class="mono">sample_plan.js</span>），合成数据仅作管线与下限验证。</p>
       </header>
 
       <div class="cc-meta">
@@ -207,59 +207,37 @@
 
       <section class="cc-card">
         <div class="cc-card-head">
-          <h3>① 患者状态 · ② 用药变化 · ③ 手动给光指令</h3>
-          <p class="cc-hint">输入只存在本机浏览器，不会上传；导出后会得到一份 JSON，供后端重算方案。</p>
+          <h3>① 今日方案确认 · ② 基线纳入确认</h3>
+          <p class="cc-hint">只做两次确认；输入只存在本机浏览器，不会上传。导出 adlight.caregiver-input/2。</p>
         </div>
 
         <div class="console-grid">
-          <form class="cform" id="formState" autocomplete="off">
-            <h3>患者状态</h3>
-            <label>昨夜睡眠时长（h）<input type="number" id="inSleep" min="0" max="14" step="0.5" value="7.5"></label>
-            <label>夜间觉醒次数<input type="number" id="inAwaken" min="0" max="40" step="1" value="6"></label>
-            <label>日间嗜睡（0–10）<input type="number" id="inSleepy" min="0" max="10" step="1" value="4"></label>
-            <label>傍晚激越
-              <select id="inAgitation">
-                <option value="none">无</option>
-                <option value="mild">轻度</option>
-                <option value="moderate">中度</option>
-                <option value="severe">重度</option>
-              </select>
-            </label>
-            <label class="chk"><input type="checkbox" id="inNightEvent"> 昨夜有离床 / 跌倒</label>
+          <form class="cform" id="formConfirm" autocomplete="off">
+            <h3>① 今日方案</h3>
+            <label class="chk"><span id="confirmState">尚未确认</span></label>
+            <button type="button" id="planAccept" class="btn primary">执行</button>
+            <button type="button" id="planDecline" class="btn">不执行</button>
+            <label>不执行的原因<input type="text" id="planReason" placeholder="选填，自由文本"></label>
           </form>
 
-          <form class="cform" id="formMed" autocomplete="off">
-            <h3>用药变化</h3>
-            <label class="chk"><input type="checkbox" id="inSedative"> 新增或加量镇静催眠药</label>
-            <label class="chk"><input type="checkbox" id="inBeta"> 使用 β 阻滞剂</label>
-            <label class="chk"><input type="checkbox" id="inAntipsych"> 调整抗精神病药</label>
-            <label class="chk"><input type="checkbox" id="inAf"> 房颤 / 心律不齐</label>
-            <label>备注<input type="text" id="inMedNote" placeholder="如：昨晚加用喹硫平 12.5 mg"></label>
-            <p class="cnote" id="medEffect"></p>
-          </form>
-
-          <form class="cform" id="formCmd" autocomplete="off">
-            <h3>手动给光指令</h3>
-            <label class="chk"><input type="checkbox" id="inManual"> 覆盖系统建议，手动指定</label>
-            <label>起点<input type="time" id="inStart" value="07:00"></label>
-            <label>终点<input type="time" id="inEnd" value="07:30"></label>
-            <label>照度（kEDI）<input type="number" id="inIllum" min="0" max="15" step="0.1" value="2.3"></label>
-            <label>光谱
-              <select id="inSpectrum">
-                <option value="morning">晨间（短波富集）</option>
-                <option value="evening">傍晚（琥珀）</option>
-                <option value="night">夜间（≤10 lx）</option>
-              </select>
+          <form class="cform" id="formBaseline" autocomplete="off">
+            <h3>② 基线纳入</h3>
+            <label>睡眠
+              <select id="wSleep"><option value="1">纳入</option><option value="0.5">降权</option><option value="0">不纳入</option></select>
             </label>
-            <label>时长 / 剂量<p class="cnote" id="cmdDerived">—</p></label>
+            <label>皮温
+              <select id="wThermal"><option value="1">纳入</option><option value="0.5">降权</option><option value="0">不纳入</option></select>
+            </label>
+            <label>活动
+              <select id="wActivity"><option value="1">纳入</option><option value="0.5">降权</option><option value="0">不纳入</option></select>
+            </label>
+            <p class="cnote">只影响基线更新，不影响当日执行；不删数据。默认全部纳入。</p>
           </form>
         </div>
 
-        <div class="console-report" id="consoleReport"></div>
-
         <div class="console-actions">
-          <button type="button" id="btnExport" class="btn primary">导出输入 JSON</button>
-          <button type="button" id="btnReset" class="btn">清空输入</button>
+          <button type="button" id="btnExport" class="btn primary">导出确认 JSON</button>
+          <button type="button" id="btnReset" class="btn">清空确认</button>
           <span class="cnote" id="saveHint"></span>
         </div>
       </section>

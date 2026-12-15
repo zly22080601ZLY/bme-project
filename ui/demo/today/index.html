@@ -90,56 +90,43 @@
     </div>
   </details>
 
-  <!-- 输入与光照控制（不封装，直接一行一行） -->
-  <section class="io" id="io" aria-label="今日输入与光照控制">
+  <!-- 照护者确认（v2，ADR-0008）：只做两次确认 -->
+  <section class="io" id="io" aria-label="照护者确认">
     <div class="io-head">
-      <span class="io-kicker">INPUT · CONTROL</span>
-      <span class="io-hint">手填 · 仅本地，不并入基线</span>
+      <span class="io-kicker">CONFIRM · 照护者确认</span>
+      <span class="io-hint">只做两次确认 · 仅本地</span>
     </div>
 
     <div class="io-line io-line-top">
-      <span class="io-k">患者状态</span>
+      <span class="io-k">① 今日方案</span>
+      <div class="io-fields">
+        <button class="btn-primary" id="planAccept" type="button">执行</button>
+        <button class="btn-ghost" id="planDecline" type="button">不执行</button>
+        <input class="io-input" id="planDeclineReason" type="text" autocomplete="off"
+               placeholder="不执行的原因（选填，自由文本）">
+        <span class="io-note" id="planConfirmState">尚未确认</span>
+      </div>
+    </div>
+
+    <div class="io-line io-line-top">
+      <span class="io-k">② 基线纳入</span>
       <div class="io-fields">
         <label class="fld">睡眠
-          <input class="fld-num" id="sleepHours" type="number" min="0" max="24" step="0.5" placeholder="7.5"> h
+          <select id="wSleep">
+            <option value="1">纳入</option><option value="0.5">降权</option><option value="0">不纳入</option>
+          </select>
         </label>
-        <label class="fld">觉醒
-          <input class="fld-num" id="awakenings" type="number" min="0" max="30" step="1" placeholder="2"> 次
+        <label class="fld">皮温
+          <select id="wThermal">
+            <option value="1">纳入</option><option value="0.5">降权</option><option value="0">不纳入</option>
+          </select>
         </label>
-        <span class="fld-lab">日间嗜睡</span>
-        <div class="seg" id="segSleepiness" role="group" aria-label="日间嗜睡">
-          <button type="button" data-v="0" class="on" aria-pressed="true">0</button>
-          <button type="button" data-v="1" aria-pressed="false">1</button>
-          <button type="button" data-v="2" aria-pressed="false">2</button>
-          <button type="button" data-v="3" aria-pressed="false">3</button>
-          <button type="button" data-v="4" aria-pressed="false">4</button>
-        </div>
-        <span class="fld-lab">傍晚激越</span>
-        <div class="seg" id="segAgitation" role="group" aria-label="傍晚激越">
-          <button type="button" data-v="none" class="on" aria-pressed="true">无</button>
-          <button type="button" data-v="mild" aria-pressed="false">轻</button>
-          <button type="button" data-v="moderate" aria-pressed="false">中</button>
-          <button type="button" data-v="severe" aria-pressed="false">重</button>
-        </div>
-        <label class="fld chk"><input type="checkbox" id="nightEvent"> 夜间离床 / 跌倒</label>
+        <label class="fld">活动
+          <select id="wActivity">
+            <option value="1">纳入</option><option value="0.5">降权</option><option value="0">不纳入</option>
+          </select>
+        </label>
       </div>
-    </div>
-    <p class="io-msg" id="msgNum" role="alert" hidden></p>
-
-    <div class="io-line io-line-top">
-      <span class="io-k">用药变化</span>
-      <div class="io-fields">
-        <label class="fld chk"><input type="checkbox" id="medSedative"> 新增镇静药</label>
-        <label class="fld chk"><input type="checkbox" id="medBeta"> β 阻滞剂</label>
-        <label class="fld chk"><input type="checkbox" id="medAnti"> 抗精神病药调整</label>
-        <label class="fld chk"><input type="checkbox" id="medAf"> 房颤</label>
-      </div>
-    </div>
-
-    <div class="io-line">
-      <label class="io-k" for="medNote">备注</label>
-      <input class="io-input" id="medNote" type="text" autocomplete="off"
-             placeholder="如：加用唑吡坦 5 mg / 本周停用褪黑素">
     </div>
 
     <div class="io-save">
@@ -147,52 +134,14 @@
       <button type="button" id="clearLocal" class="io-link">清空本机记录</button>
     </div>
 
-    <div class="io-switch-line">
-      <span class="io-k">光照</span>
-      <button class="switch" id="lightSwitch" type="button" role="switch" aria-checked="false" aria-label="光照开关">
-        <span class="knob"></span>
-      </button>
-      <span class="io-state" id="lightState">已关闭</span>
-    </div>
-
-    <div class="io-line">
-      <span class="io-k">给光时刻</span>
-      <div class="io-fields">
-        <label class="fld">起 <input class="fld-time" id="cmdStart" type="time" value="07:00"></label>
-        <label class="fld">止 <input class="fld-time" id="cmdEnd" type="time" value="07:30"></label>
-        <span class="fld-lab" id="cmdDur">30 min</span>
-        <span class="fld-lab" id="cmdDose">— kEDI·h</span>
-      </div>
-    </div>
-
-    <div class="precheck" id="precheck" aria-live="polite"></div>
-
-    <div class="io-axis">
-      <label class="io-k" for="intensity">强度</label>
-      <div class="io-track">
-        <input class="range" id="intensity" type="range" min="0" max="10" step="0.1" value="2.5">
-        <div class="io-scale"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>10 klx</span></div>
-      </div>
-      <span class="io-val" id="intensityVal">2.5 klx</span>
-    </div>
-
-    <div class="io-axis">
-      <label class="io-k" for="kelvin">光色</label>
-      <div class="io-track">
-        <input class="range range-color" id="kelvin" type="range" min="2000" max="6500" step="100" value="4000">
-        <div class="io-scale"><span>2000 K</span><span>4000</span><span>6500</span></div>
-      </div>
-      <span class="io-val"><i class="io-swatch" id="kelvinSwatch"></i><span id="kelvinVal">4000 K</span></span>
-    </div>
-
-    <p class="io-note" id="ioNote">直接控制，不经过处方门控；治疗窗 2.5–10 klx，低于 2.5 只作照明、不计治疗剂量。</p>
+    <p class="io-note">只影响基线更新，不影响当日执行；不删数据。默认全部纳入。</p>
   </section>
 
   <!-- 输入与图表之间：导出记录 -->
   <div class="export-row">
     <div class="export-copy">
       <span class="ex-k">EXPORT · RECORD</span>
-      <span class="ex-hint">今日指标、卡片结论、手填内容、光照设置与操作时间线，一个 JSON</span>
+      <span class="ex-hint">今日指标、卡片结论、两次确认与操作时间线，一个 JSON</span>
     </div>
     <button class="btn-export" id="exportRecord" type="button">导出记录 JSON</button>
   </div>
