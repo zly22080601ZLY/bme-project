@@ -9,7 +9,7 @@
                                      以 CBTmin 为原点，供给光点反解使用
 
 给光点由 :mod:`adlight.decision.planner` 在 ``prc_model`` 上反解得到。
-当前决策状态机是 :mod:`adlight.decision.state_machine`（S0–S7）。
+v2 的状态判定是 :mod:`adlight.decision.modes`（四状态：S0 观察 / S1 正常 / S2 维持 / S3 冻结）。
 """
 
 from .prc import (

@@ -21,7 +21,6 @@ from .config import DEFAULT_CONFIG, AppConfig, bias_upper, target_cbtmin_clock
 from .decision import planner, prc_model as prc
 from .decision.gates import degrade
 from .decision.phenotyping import PHENOTYPES, phenotype, strategy
-from .decision.state_machine import StateInput, next_state
 from .validation import synthetic
 from .sensing import anchors, thermal
 from .validation import error_budget
@@ -127,14 +126,6 @@ def assemble(
     # 与卡片展示口径一致。阈值读 cfg.planner.bias_robust_width，改 config 三处一起生效。
     tau_sigma_disp = round(sigma_est, 3)
     deg = degrade(missing_rate=0.18, tau_sigma=tau_sigma_disp, cfg=cfg)
-    st, st_note = next_state(
-        StateInput(
-            nights_available=nights,
-            missing_rate=0.18,
-            tau_sigma=tau_sigma_disp,
-        ),
-        cfg,
-    )
     # 误差预算「显示」口径：单夜 σ 用 assemble 产出的**融合锚 σ**（est.sigma，
     # anchors.fuse 的输出），不再按通道硬选 config.anchor.sigma_thermal(0.6)
     # 或 sigma_behavioral(1.45)。否则卡片上方「融合 CBTmin 的 σ」与下方
@@ -159,6 +150,8 @@ def assemble(
         d3=d3,
     )
     plan = planner.build_plan(night, cfg, date=_date.today().isoformat())
+    # v2：状态来自 planner 的四状态判定（plan.state / plan.mode），不再用 state_machine
+    st, st_note = plan.state, plan.mode
 
     # --- v2：照护者两次确认（演示默认执行）+ 执行确认门 ---
     from .caregiver import BaselineChoice, PlanConfirmation
