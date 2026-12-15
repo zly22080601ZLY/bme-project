@@ -83,7 +83,7 @@ def assemble(
         offset = planner.phase_offset(est.cbtmin, tendency, cfg)
 
     # --- v2 三参照：φ / B_s（近 3 夜） / B_l（全部有效夜） / T ---
-    from .circular import circular_median, wrap as _wrap24
+    from .circular import circular_median, wrap_pm as _wrap24
 
     per_night_clocks = [anchors.behavioral_estimate([n], cfg).cbtmin for n in subj.nights]
     b_short = circular_median(per_night_clocks[-3:])

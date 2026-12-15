@@ -1,10 +1,10 @@
 // 由 scripts/export_ui.py 生成，勿手改
 // 生成命令：uv run python scripts/export_ui.py
-// 生成日期：2026-12-15
+// 生成日期：2026-12-16
 window.__PLAN__ = {
   "meta": {
     "version": "0.2.0",
-    "generated": "2026-12-15",
+    "generated": "2026-12-16",
     "pid": "SYN-001",
     "nights": 7,
     "use_thermal": true,
