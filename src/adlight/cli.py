@@ -160,6 +160,16 @@ def assemble(
     )
     plan = planner.build_plan(night, cfg, date=_date.today().isoformat())
 
+    # --- v2：照护者两次确认（演示默认执行）+ 执行确认门 ---
+    from .caregiver import BaselineChoice, PlanConfirmation
+    from .execution import light as _light
+
+    _today = _date.today().isoformat()
+    plan_confirmation = PlanConfirmation(date=_today, accepted=True)
+    baseline_choice = BaselineChoice(date=_today)
+    _start_clock = night.clock_str(plan.midpoint) if plan.midpoint is not None else "00:00"
+    _run = _light.execute(plan, plan_confirmation, start_clock=_start_clock)
+
     # --- 敏感性、误差预算、曲线 ---
     sens = planner.bias_sensitivity(night, cfg)
     budget_rows = [
@@ -231,6 +241,30 @@ def assemble(
             "alternatives": plan.alternatives,
         },
         "bias_sensitivity": sens,
+        "caregiver": {
+            "plan_confirmation": {
+                "accepted": plan_confirmation.accepted,
+                "reason": plan_confirmation.reason,
+            },
+            "baseline_choice": {"weights": dict(baseline_choice.weights)},
+        },
+        "execution": {
+            "status": _run.status,
+            "reason": _run.reason,
+            "command": (
+                None
+                if _run.command is None
+                else {
+                    "start_clock": _run.command.start_clock,
+                    "duration_min": _run.command.duration_min,
+                    "illuminance_kedi": _run.command.illuminance_kedi,
+                    "spectrum": _run.command.spectrum,
+                    "ramp_seconds": _run.command.ramp_seconds,
+                    "auto_off_min": _run.command.auto_off_min,
+                    "cooldown_min": _run.command.cooldown_min,
+                }
+            ),
+        },
         "budget": {
             "bias_h": round(b, 2),
             # 融合 σ 口径：见上文 sigma_fused 的注释（与 fused.sigma_h 同源）。

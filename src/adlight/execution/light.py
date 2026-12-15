@@ -64,6 +64,37 @@ def to_command(plan: Plan, start_clock: str, phase: str = "morning", cfg: AppCon
     )
 
 
+@dataclass(frozen=True)
+class RunResult:
+    """v2 执行结果：executed / deferred / nothing。"""
+
+    status: str
+    command: "LightCommand | None"
+    reason: str | None = None
+
+
+def execute(
+    plan: Plan,
+    confirmation,
+    *,
+    start_clock: str,
+    phase: str = "morning",
+    cfg: AppConfig = DEFAULT_CONFIG,
+) -> RunResult:
+    """两步执行（v2）：先算出真正的光，再按照护者确认决定今天是否给光。
+
+    - ``plan.give_light=False`` → 不问照护者，直接 ``nothing``
+    - ``accepted=False`` → ``deferred``（保留 command 作记录、不亮灯）
+    - ``accepted=True`` → ``executed``
+    """
+    cmd = to_command(plan, start_clock=start_clock, phase=phase, cfg=cfg)
+    if cmd is None:
+        return RunResult("nothing", None, plan.reason)
+    if not confirmation.accepted:
+        return RunResult("deferred", cmd, confirmation.reason)
+    return RunResult("executed", cmd, None)
+
+
 # --------------------------------------------------------------------------- #
 # 原夜间门控（Issue #39 要求五个行为原样保留，不改）
 # --------------------------------------------------------------------------- #
