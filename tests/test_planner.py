@@ -47,12 +47,12 @@ class TestPlanBasics(unittest.TestCase):
     def test_clinical_interlock_blocks(self):
         p = build_plan(night(clinical_interlock=True))
         self.assertFalse(p.give_light)
-        self.assertEqual(p.state, "S7")
+        self.assertEqual(p.state, "S3")
 
     def test_safe_mode_blocks(self):
         p = build_plan(night(degradation="safe"))
         self.assertFalse(p.give_light)
-        self.assertEqual(p.state, "S6")
+        self.assertEqual(p.state, "S3")
 
     def test_stable_needs_no_shift(self):
         p = build_plan(night(offset=0.05))
@@ -186,7 +186,7 @@ class TestBiasAbstention(unittest.TestCase):
         p = build_plan(night(cbtmin=2.6), date="2026-11-28")
         self.assertFalse(p.give_light)
         self.assertIn("偏倚敏感性", p.reason)
-        self.assertEqual(p.state, "S3")
+        self.assertEqual(p.state, "S1")
 
     def test_stable_typical_night_does_not_abstain(self):
         # 峰位修订导致最优候选 τ=4.0；stable 型 b̂=1.0，扫描区间

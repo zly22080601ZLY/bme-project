@@ -83,6 +83,16 @@ def assemble(
     if offset is None:
         offset = planner.phase_offset(est.cbtmin, tendency, cfg)
 
+    # --- v2 三参照：φ / B_s（近 3 夜） / B_l（全部有效夜） / T ---
+    from .circular import circular_median, wrap as _wrap24
+
+    per_night_clocks = [anchors.behavioral_estimate([n], cfg).cbtmin for n in subj.nights]
+    b_short = circular_median(per_night_clocks[-3:])
+    b_long = circular_median(per_night_clocks)
+    d1 = _wrap24(est.cbtmin - b_short)
+    d2 = _wrap24(b_short - b_long)
+    d3 = _wrap24(b_long - baseline_clock)
+
     # --- 分型 ---
     spread = 0.53
     d = {
@@ -143,6 +153,10 @@ def assemble(
         offset=offset,
         tau_sigma=tau_sigma_disp,
         degradation=deg.level,
+        baseline_n=nights,
+        d1=d1,
+        d2=d2,
+        d3=d3,
     )
     plan = planner.build_plan(night, cfg, date=_date.today().isoformat())
 
