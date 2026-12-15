@@ -1,10 +1,10 @@
 // 由 scripts/export_ui.py 生成，勿手改
-// 生成命令：uv run python scripts/export_ui.py --tendency early --scenario delayed
-// 生成日期：2026-12-10
+// 生成命令：uv run python scripts/export_ui.py
+// 生成日期：2026-12-15
 window.__PLAN__ = {
   "meta": {
     "version": "0.2.0",
-    "generated": "2026-12-10",
+    "generated": "2026-12-15",
     "pid": "SYN-001",
     "nights": 7,
     "use_thermal": true,
@@ -13,10 +13,10 @@ window.__PLAN__ = {
     "note": "合成数据仅作管线与下限验证，不得用于精度数字"
   },
   "target": {
-    "tendency": "early",
-    "requested": "early",
-    "cbtmin_clock": 2.75,
-    "offset_hours": 0.75,
+    "tendency": "typical",
+    "requested": "typical",
+    "cbtmin_clock": 3.5,
+    "offset_hours": 0.0,
     "note": "目标基线为 SET 参照（老年常态 03:30），相位差 = 估计 − 基线"
   },
   "anchors": {
@@ -64,186 +64,168 @@ window.__PLAN__ = {
     }
   },
   "phenotype": {
-    "key": "delayed",
-    "label": "延迟型",
-    "offset_hours": 0.75,
+    "key": "fragmented",
+    "label": "碎片化型",
+    "offset_hours": 0.0,
     "reasons": [
       "睡眠效率较本人基线降 ≥ 1 SD 量级",
       "入睡后觉醒超本人 90 分位",
-      "昼夜活动振幅较本人基线降 ≥ 1 SD 量级",
-      "方向维同时成立，记合并碎片化型"
+      "昼夜活动振幅较本人基线降 ≥ 1 SD 量级"
     ],
-    "strategy": "前移：晨间前移窗给光，单日 ≤ 0.5 h"
+    "strategy": "先重建规律：固定起床时刻与晨光锚点，不追相位差"
   },
   "state": {
     "code": "S3",
-    "note": "闭环：可出次日方案"
+    "note": "frozen"
   },
   "degradation": {
-    "level": "reduced",
-    "note": "σ_tau = 1.517 h，维持档：上限压到 0.25 h，缺失率 18%（仅记录，不触发降级）",
-    "factor": 0.5
+    "level": "safe",
+    "note": "σ_tau = 3.009 h，进入安全模式：冻结处方，缺失率 18%（仅记录，不触发降级）",
+    "factor": 0.0
   },
   "plan": {
-    "give_light": true,
-    "reason": "纠正档（偏移 1.4 离散度(SD)），目标相移 -0.50 h；候选按代价排序取最优（实际目标 -0.25 h，maintenance 模式）",
-    "clock": {
-      "start": "07:15",
-      "end": "07:45",
-      "midpoint": "07:30"
-    },
-    "tau": 4.0,
-    "dose_kedi_h": 0.382,
-    "duration_min": 30,
-    "illuminance_kedi": 0.76,
-    "predicted_shift": -0.25,
-    "target_shift": -0.25,
-    "confidence": 0.962,
-    "mode": "maintenance",
-    "constraints": [
-      "τ = 4.00 h（距 CBTmin），位于前移段",
-      "|Δφ̂| = 0.25 h ≤ 单日上限 0.50 h",
-      "脉冲结束距就寝 14.2 h ≥ 3.0 h",
-      "锚点不确定度 σ_tau = 1.517 h",
-      "剂量 0.38 kEDI·h ≤ 可执行上限 1.5 kEDI·h"
-    ],
-    "alternatives": [
-      {
-        "clock": "07:30",
-        "duration_min": 45,
-        "tau": 4.0,
-        "dose": 0.38,
-        "shift": -0.25,
-        "cost": 0.004
-      },
-      {
-        "clock": "07:30",
-        "duration_min": 60,
-        "tau": 4.0,
-        "dose": 0.38,
-        "shift": -0.25,
-        "cost": 0.004
-      },
-      {
-        "clock": "07:45",
-        "duration_min": 30,
-        "tau": 4.25,
-        "dose": 0.38,
-        "shift": -0.25,
-        "cost": 0.004
-      }
-    ]
+    "give_light": false,
+    "reason": "安全模式：σ_tau = 3.009 h，冻结处方、保留监测",
+    "clock": null,
+    "tau": null,
+    "dose_kedi_h": null,
+    "duration_min": null,
+    "illuminance_kedi": null,
+    "predicted_shift": null,
+    "target_shift": null,
+    "confidence": 0.0,
+    "mode": "frozen",
+    "constraints": [],
+    "alternatives": []
   },
   "bias_sensitivity": [
     {
       "bias_h": -3.0,
-      "give_light": true,
-      "clock": "10:30",
-      "shift": -0.25,
-      "mode": "maintenance"
+      "give_light": false,
+      "clock": null,
+      "shift": null,
+      "mode": "frozen"
     },
     {
       "bias_h": -2.0,
-      "give_light": true,
-      "clock": "09:30",
-      "shift": -0.25,
-      "mode": "maintenance"
+      "give_light": false,
+      "clock": null,
+      "shift": null,
+      "mode": "frozen"
     },
     {
       "bias_h": -1.5,
-      "give_light": true,
-      "clock": "09:00",
-      "shift": -0.25,
-      "mode": "maintenance"
+      "give_light": false,
+      "clock": null,
+      "shift": null,
+      "mode": "frozen"
     },
     {
       "bias_h": -1.0,
-      "give_light": true,
-      "clock": "08:30",
-      "shift": -0.25,
-      "mode": "maintenance"
+      "give_light": false,
+      "clock": null,
+      "shift": null,
+      "mode": "frozen"
     },
     {
       "bias_h": -0.5,
-      "give_light": true,
-      "clock": "08:00",
-      "shift": -0.25,
-      "mode": "maintenance"
+      "give_light": false,
+      "clock": null,
+      "shift": null,
+      "mode": "frozen"
     },
     {
       "bias_h": 0.0,
-      "give_light": true,
-      "clock": "07:30",
-      "shift": -0.25,
-      "mode": "maintenance"
+      "give_light": false,
+      "clock": null,
+      "shift": null,
+      "mode": "frozen"
     },
     {
       "bias_h": 0.5,
-      "give_light": true,
-      "clock": "07:15",
-      "shift": -0.25,
-      "mode": "maintenance"
+      "give_light": false,
+      "clock": null,
+      "shift": null,
+      "mode": "frozen"
     },
     {
       "bias_h": 1.0,
-      "give_light": true,
-      "clock": "07:15",
-      "shift": -0.25,
-      "mode": "maintenance"
+      "give_light": false,
+      "clock": null,
+      "shift": null,
+      "mode": "frozen"
     },
     {
       "bias_h": 1.5,
       "give_light": false,
       "clock": null,
       "shift": null,
-      "mode": "maintenance"
+      "mode": "frozen"
     },
     {
       "bias_h": 2.0,
       "give_light": false,
       "clock": null,
       "shift": null,
-      "mode": "maintenance"
+      "mode": "frozen"
     },
     {
       "bias_h": 3.0,
       "give_light": false,
       "clock": null,
       "shift": null,
-      "mode": "maintenance"
+      "mode": "frozen"
     }
   ],
+  "caregiver": {
+    "plan_confirmation": {
+      "accepted": true,
+      "reason": null
+    },
+    "baseline_choice": {
+      "weights": {
+        "sleep": 1.0,
+        "thermal": 1.0,
+        "activity": 1.0
+      }
+    }
+  },
+  "execution": {
+    "status": "nothing",
+    "reason": "安全模式：σ_tau = 3.009 h，冻结处方、保留监测",
+    "command": null
+  },
   "budget": {
-    "bias_h": 1.5,
+    "bias_h": 3.0,
     "sigma_night_h": 0.82,
     "table": [
       {
         "nights": 1,
-        "sigma": 1.711,
-        "loss": 0.3065
+        "sigma": 3.111,
+        "loss": 0.7017
       },
       {
         "nights": 3,
-        "sigma": 1.573,
-        "loss": 0.2662
+        "sigma": 3.037,
+        "loss": 0.6844
       },
       {
         "nights": 7,
-        "sigma": 1.532,
-        "loss": 0.2542
+        "sigma": 3.016,
+        "loss": 0.6793
       },
       {
         "nights": 14,
-        "sigma": 1.516,
-        "loss": 0.2497
+        "sigma": 3.008,
+        "loss": 0.6773
       },
       {
         "nights": 30,
-        "sigma": 1.508,
-        "loss": 0.2473
+        "sigma": 3.004,
+        "loss": 0.6763
       }
     ],
-    "message": "偏倚 1.5 h 已超过 10% 幅度损失的容差（e_max ≈ 0.92 h）：任何夜数都达不到该精度，必须外部标定或换用不共享该偏倚的观测。"
+    "message": "偏倚 3.0 h 已超过 10% 幅度损失的容差（e_max ≈ 0.92 h）：任何夜数都达不到该精度，必须外部标定或换用不共享该偏倚的观测。"
   },
   "curve": [
     {
@@ -980,7 +962,12 @@ window.__PLAN__ = {
       "lam": 0.01,
       "mu": 0.2,
       "ambiguity_margin": 0.05,
-      "bias_robust_width": 1.2
+      "bias_robust_width": 1.2,
+      "w_fluct": 0.15,
+      "w_drift": 0.3,
+      "w_target": 0.55,
+      "observe_min_nights": 7,
+      "drift_threshold_se": 1.0
     },
     "target": {
       "cbtmin_clock_typical": 3.5,

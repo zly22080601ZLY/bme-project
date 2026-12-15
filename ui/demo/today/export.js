@@ -60,56 +60,36 @@
 
   /* ---------------------------------------------------------- 记录 JSON（契约） */
   function buildRecord() {
-    var cg = T.caregiver || { patient_state: {}, medication: {} };
+    var cg = T.caregiver || {};
     var P = window.TODAY_PLAN || {};
     var pl = P.plan || {};
-    var ps = cg.patient_state || {};
-    var md = cg.medication || {};
+    var pc = cg.plan_confirmation || { accepted: null, reason: null };
+    var w = (cg.baseline_choice || {}).weights || {};
+    var acc = pc.accepted === true ? true : (pc.accepted === false ? false : null);
 
     return {
-      schema: "adlight.caregiver-input/1",
+      schema: "adlight.caregiver-input/2",
       subject: { pid: (T.subject || {}).pid || "NA", date: (T.subject || {}).date || "" },
-      patient_state: {
-        sleep_hours: ps.sleep_hours == null ? null : ps.sleep_hours,
-        awakenings: ps.awakenings == null ? null : ps.awakenings,
-        daytime_sleepiness: ps.daytime_sleepiness == null ? null : ps.daytime_sleepiness,
-        agitation: ps.agitation || "none",
-        night_event: !!ps.night_event
-      },
-      medication: {
-        sedative_new: !!md.sedative_new,
-        beta_blocker: !!md.beta_blocker,
-        antipsychotic_change: !!md.antipsychotic_change,
-        atrial_fibrillation: !!md.atrial_fibrillation,
-        note: md.note || ""
-      },
-      manual_command: T.light && T.light.on && T.check ? {
-        start_clock: T.check.command.start_clock,
-        end_clock: T.check.command.end_clock,
-        duration_min: T.check.command.duration_min,
-        illuminance_kedi: T.check.command.illuminance_kedi,
-        dose_kedi_h: T.check.command.dose_kedi_h,
-        spectrum: T.check.command.spectrum
-      } : null,
-      precheck: {
-        state: (P.state && P.state.code) || "—",
-        blocked: !!(T.check && T.check.blocked),
-        checked: (T.check && T.check.checked) || "0/6",
-        issues: (T.check && T.check.issues) ? T.check.issues.map(function (i) {
-          return { rule: i.rule, checked: i.checked !== false, ok: i.ok !== false, detail: i.detail };
-        }) : []
-      },
-      base_plan: {
+      plan: {
         give_light: !!pl.give_light,
         clock: pl.clock || null,
-        dose_kedi_h: pl.dose_kedi_h == null ? null : pl.dose_kedi_h
+        dose_kedi_h: pl.dose_kedi_h == null ? null : pl.dose_kedi_h,
+        reason: pl.reason || null
+      },
+      plan_confirmation: { accepted: acc, reason: pc.reason || null },
+      normality_hints: P.normality_hints || [],
+      baseline_choice: {
+        weights: {
+          sleep: w.sleep == null ? 1 : Number(w.sleep),
+          thermal: w.thermal == null ? 1 : Number(w.thermal),
+          activity: w.activity == null ? 1 : Number(w.activity)
+        }
       },
       // 以下为本站扩展（契约消费方可忽略）
       _ui: {
         exportedAt: nowIso(),
         metrics: T.metrics || null,
         advice: T.advice || null,
-        light: T.light || null,
         changes: (T.events || []).slice(0)
       }
     };
