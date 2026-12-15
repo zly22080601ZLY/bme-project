@@ -40,9 +40,9 @@ night_illuminance_cap = 10.0   # melanopic EDI，Brown 2022
 ## 需要人工确认的边界
 
 - 首次启用、换季（光照环境变化）、新增镇静药 → 重算基线与阈值
-- 连续 3 次拒绝同类建议 → 降级为仅监测并转人工（`feedback.CaregiverFeedback`）
-- 日落综合征当晚的数据：存储层保留、基线统计不计入常态、相位估计降权但不置零、
-  事件档案全量计入
+- 照护者确认不执行 → 当日跳过（`deferred`）；连续拒绝不再计数（v2 已删除拒绝计数）
+- 日落综合征当晚的数据：存储层保留、相位估计降权但不置零；
+  是否计入基线由照护者勾选（v2，事件档案已删除）
 
 ---
 
@@ -55,8 +55,8 @@ night_illuminance_cap = 10.0   # melanopic EDI，Brown 2022
 
 | 约束 | 判定位置 | 触发后 |
 |---|---|---|
-| 有效性门：物理不可能值、伪迹 ≥50%、缺失 ≥90% → **删除**，且必须带原因码 | `decision/gates.py`（`validity_gate`） | 该段不进任何后续计算 |
-| 常态性门：偏离 ≥2 SD → **只标记，不删除** | `decision/gates.py`（`normality_gate`） | 降权，进事件档案 |
+| 有效性门：物理不可能值、伪迹 ≥50%、缺失 ≥90% → **删除**，且必须带原因码 | `sensing/validity.py`（v2 迁入；当前 `decision/gates.py`） | 该段不进任何后续计算 |
+| 常态性门：偏离 ≥2 SD → **只标记，不删除** | `decision/gates.py`（`normality_gate`） | 提示“建议不纳入基线”（v2；不再写事件档案） |
 | 通道不适格：`q·a·c < 0.3` 的通道不参与相位估计 | `decision/state_machine.py`（`Channel.eligible`） | 该通道剔除 |
 | 至少保留一个通道 | `decision/state_machine.py`（`channel_weights`） | 全被排除则降级到固定锚点，不用相位估计 |
 | 温度通道方向检验：夜间 DPG 均值 − 日间 ≥ 0.4 °C | `sensing/thermal.py`（`diagnose`，`config.anchor.thermal_direction_gate`） | 不过则整条温度链路弃用 |
@@ -98,15 +98,13 @@ night_illuminance_cap = 10.0   # melanopic EDI，Brown 2022
 | 处方可回退 | （待实现） | 保留上一有效处方 |
 | ICNIRP 辐照度与累积剂量 | `execution/light.py`（仅说明字段） | **未实现逐波长计算** |
 
-### 反馈层 `feedback`
+### 照护者确认层 `caregiver`（v2，替代原 `feedback`）
 
 | 约束 | 判定位置 | 触发后 |
 |---|---|---|
-| 依从性只算“灯亮没亮”，不算剂量比 | `feedback/records.py`（`Adherence.ratio`） | 禁止反推实测剂量 |
-| 依从性下降先归因，**不得提高照度或延长时长补偿** | `feedback/records.py`（`adherence_response`） | 只许改时段、缩时长、拆分或暂停 |
-| 连续 3 次拒绝同类建议 → 降级为仅监测 | `feedback/records.py`（`should_downgrade`） | 转人工评估 |
-| 相移代理不外推为疗效 | `feedback/records.py`（`PhaseProxy.drift`） | 仅作描述，不归因于光 |
-| 事件与连续序列分开记录 | `feedback/records.py`（`Event`） | 防止“用药事件”被平滑成“节律变化” |
+| 方案确认只决定今天执行与否，**不改方向、不改剂量** | `caregiver/confirm.py`（`PlanConfirmation`） | `False` → 当日 `deferred`，不亮灯 |
+| 基线纳入勾选只影响基线，**不影响当日执行** | `caregiver/confirm.py`（`BaselineChoice`） | 为 `False` 的那一路不进基线 |
+| 不做归因、不建事件档案、不算依从性 | — | v2 已删除（见 ADR-0008） |
 
 ### 横切
 

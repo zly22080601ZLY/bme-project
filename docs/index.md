@@ -9,12 +9,12 @@
 | 摘要 / 一、背景与光疗动机 | [`10-literature/`](10-literature/README.md) | — |
 | 3.2 感知层 / 5.1 数据 | [`15-products/`](15-products/README.md) | 采集设备选型（原始数据、双点皮温） |
 | 二、技术问题与工程壁垒 | [`20-layers/sensing/`](20-layers/sensing/README.md) | `adlight.sensing` |
-| 3.3 两道门 | [`20-layers/decision/`](20-layers/decision/README.md) | `adlight.decision.gates` |
-| 3.4 基线与分型 | 同上 | `adlight.decision.phenotyping` |
-| 3.5 PRC 与次日方案 | 同上 + [`decision/prc-curve.svg`](20-layers/decision/prc-curve.svg) | `adlight.decision.prc_model`、`planner` |
-| 3.6 权重与状态机 | 同上 | `adlight.decision.state_machine` |
+| 3.3 两道门 | 有效性门 → [`20-layers/sensing/`](20-layers/sensing/README.md)；常态性门 → [`20-layers/decision/`](20-layers/decision/README.md) | `adlight.sensing.validity`（v2）/ `adlight.decision.gates` |
+| 3.4 基线与分型 | 基线 → [`20-layers/sensing/`](20-layers/sensing/README.md)；分型 → [`20-layers/decision/`](20-layers/decision/README.md) | `adlight.sensing.baseline`（v2）、`adlight.decision.phenotyping` |
+| 3.5 PRC 与次日方案 | [`20-layers/decision/`](20-layers/decision/README.md) + [`decision/prc-curve.svg`](20-layers/decision/prc-curve.svg) | `adlight.decision.prc_model`、`planner` |
+| 3.6 三参照权重与模式判定 | [`20-layers/decision/`](20-layers/decision/README.md) | `adlight.decision.planner`、`state_machine` |
 | 3.7 执行层与夜间门控 | [`20-layers/execution/`](20-layers/execution/README.md) | `adlight.execution.light` |
-| 3.8 反馈层 | [`20-layers/feedback/`](20-layers/feedback/README.md) | `adlight.feedback.records` |
+| 3.8 照护者确认层 | [`20-layers/caregiver/`](20-layers/caregiver/README.md) | `adlight.caregiver.confirm`（v2） |
 | 3.9 安全约束 | [`40-safety/`](40-safety/README.md) | `adlight.config.SafetyParams` |
 | 四、创新点 | [`90-adr/`](90-adr/README.md) | 决策记录 |
 | 五、验证方案 | [`30-validation/`](30-validation/README.md) | `adlight.validation` |
@@ -23,14 +23,19 @@
 ## 二、按系统分层
 
 ```
-sensing  →  anchors / thermal / phase / quality / io / readers
-decision →  gates / baseline / phenotyping / prc_model / planner / state_machine
-execution→  light（光参数 + 夜间三级确认）
-feedback →  records（事件 / 依从性 / 相移代理）
-公共     →  circular（圆周统计单一实现源：wrap / wrap_pm / circular_median）
+sensing   →  validity / anchors / thermal / baseline / phase / quality / io / readers
+decision  →  gates（常态性门）/ phenotyping / prc_model / planner / state_machine
+caregiver →  confirm（今日方案确认 / 基线纳入确认）
+execution →  light（光参数 + 夜间三级确认 + 照护者确认门）
+公共      →  circular（圆周统计单一实现源：wrap / wrap_pm / circular_median）
 ```
 
-层的边界只允许单向依赖：`sensing → decision → execution → feedback`，反向依赖一律视为设计缺陷。
+> **v2 结构（ADR-0008，文档先行）**：照护者确认层替代原反馈层；有效性门与 `Baseline`
+> 迁入感知层。当前代码仍为 v1（`feedback/`、`decision/gates.py` 里的 `validity_gate` 与
+> `Baseline`），迁移见 [`90-adr/0008-caregiver-confirm-v2.md`](90-adr/0008-caregiver-confirm-v2.md)。
+
+层的边界只允许单向依赖：`sensing → decision → caregiver → execution`，反向依赖一律视为设计缺陷。
+照护者回传的基线勾选由编排层带入感知层的基线更新，不建立模块依赖。
 圆周统计已收敛到单一实现 `src/adlight/circular.py`（2026-12-10：`anchors` 与
 `planner` 曾各有一份 `circular_median` 且算法不同，边界行为不一致，已统一）。
 

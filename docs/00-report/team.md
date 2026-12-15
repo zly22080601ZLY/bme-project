@@ -17,7 +17,7 @@
 | `src/adlight/validation/` | B | 数据处理与算法仿真 |
 | `src/adlight/simulate.py` | B | 数据处理与算法仿真 |
 | `src/adlight/io.py`、`metrics.py`、`quality.py`、`phase/` | B | 兼容层（转发到 sensing / validation） |
-| `src/adlight/feedback/` | C | UI/UX 与前端原型 |
+| `src/adlight/caregiver/`（v2；当前实现为 `feedback/`） | C | UI/UX 与前端原型 |
 | `ui/` | C | UI/UX 与前端原型 |
 | `scripts/` | B | 数据处理与算法仿真 |
 | `data/`（含 `dictionary/`） | B | 数据处理与算法仿真 |
@@ -28,7 +28,7 @@
 | `docs/15-products/` | C | 采集设备选型 |
 | `docs/20-layers/sensing/` | B | 对应层 owner |
 | `docs/20-layers/decision/`、`execution/` | A | 对应层 owner |
-| `docs/20-layers/feedback/` | C | 对应层 owner |
+| `docs/20-layers/caregiver/`（v2；`feedback/` 为旧实现说明） | C | 对应层 owner |
 | `docs/30-validation/` | B | 数据处理与算法仿真 |
 | `docs/40-safety/` | A,B,C | 系统设计 |
 | `docs/50-ui/` | C | UI/UX 与前端原型 |
@@ -49,7 +49,7 @@
 |---|---|---|
 | zly22080601ZLY | 项目负责人 / 系统设计 | 参数真相源、决策与执行层、安全、架构决策 |
 | ldfdavid | 数据处理与算法仿真 | 感知层、验证、脚本、数据、兼容层 |
-| C（gfyJohn，高斐杨） | UI/UX 与前端原型 | 照护者终端、反馈层、采集设备选型 |
+| C（gfyJohn，高斐杨） | UI/UX 与前端原型 | 照护者终端、照护者确认层、采集设备选型 |
 | D（duyixuan321） | 文献调研与报告统筹 | 文献、报告、图 |
 
 > C/D 账号按 `git log --format='%an <%ae>' | sort -u` 核实：
