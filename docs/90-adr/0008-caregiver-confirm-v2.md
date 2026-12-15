@@ -27,11 +27,13 @@
 ### D2 新增照护者确认层，只有两个契约
 
 ```python
+NormalityHint(date, stream, metric, z, suggestion)                 # 常态性门给照护者的提示
 PlanConfirmation(date, accepted, reason=None, confirmed_at=None)   # 今日方案确认
-BaselineChoice(date, sleep=True, thermal=True, activity=True)      # 基线纳入确认
+BaselineChoice(date, weights={"sleep": 1.0, "thermal": 1.0, "activity": 1.0})
 ```
 
-两者互相独立：不执行 ≠ 不入基线；不入基线 ≠ 不给光。
+`BaselineChoice.weights` 每位取 **1.0（纳入）/ 0.5（降权，默认 `weight_down`）/ 0.0（不纳入）**；
+默认全 1.0，不操作时与 v1 一致。两者互相独立：不执行 ≠ 不入基线；不入基线 ≠ 不给光。
 
 ### D3 个人基线迁入感知层
 
@@ -42,8 +44,10 @@ baseline_n / quality / rejected`。`offset = wrap(φ − baseline_median)`。
 ### D4 有效性门迁入感知层；常态性门留在决策层，只提示
 
 - 有效性门删「物理不可能」：量程越界、设备故障、脱戴、相邻样本尖峰跳变；
-- 常态性门判「不像他平时」，只出提示“建议不纳入基线”，不删数据；
-- 哪几路数据进基线，由照护者勾选（`BaselineChoice`）决定。
+- 常态性门判「不像他平时」，只出提示 `NormalityHint`（stream / metric / z / 建议），不删数据；
+- UI 始终显示「当日基线」（中位数 ± 四分位带）+ 常态性提示，照护者对每一项三选一
+  （纳入 1.0 / 降权 0.5 / 不纳入 0.0），写入 `BaselineChoice.weights`；
+- 感知层的 `Baseline` 用**加权**中位数与加权四分位；权重 0 的数据保留但不进基线。
 
 ### D5 目标相移改为三参照加权
 
