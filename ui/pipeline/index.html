@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>流程展示 · 从数据到给光方案 · adlight</title>
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="pipeline.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">◐</span>
+    <span><b>adlight</b> · 流程展示</span>
+    <span class="tag">合成数据 · SYN-001</span>
+  </div>
+  <a class="top-link" href="../index.html">← 返回总站</a>
+</header>
+
+<nav class="steps" aria-label="流程步骤">
+  <a href="#stage-clean"><b>1</b>数据清洗</a>
+  <a href="#stage-baseline"><b>2</b>基线绘制</a>
+  <a href="#stage-phase"><b>3</b>相位输出</a>
+  <a href="#stage-invert"><b>4</b>反解</a>
+  <a href="#stage-filter"><b>5</b>排除不合理</a>
+  <a href="#stage-plan"><b>6</b>给光方案</a>
+</nav>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>从原始夜间数据到今日给光方案</h1>
+    <p class="muted">一条可交互的链路展示：清洗 → 基线 → 相位 → 反解 → 硬过滤 → 照护者两次确认。数字均为合成示例，仅作流程演示。</p>
+  </section>
+
+  <!-- 1 数据清洗 -->
+  <section id="stage-clean" class="stage-card">
+    <div class="stage-head">
+      <span class="stage-num">01</span>
+      <div>
+        <h2>数据清洗</h2>
+        <p class="muted">原始夜间记录先过有效性门：静息心率 20–250 bpm、皮温 20–45 °C、尖峰检测（皮温 5 °C / 60 bpm）、零方差段；不合格的夜/通道被剔除或标记，不进入基线。</p>
+      </div>
+    </div>
+    <div class="stats" id="cleanStats"></div>
+    <div class="table-wrap"><table class="data-table" id="cleanTable"></table></div>
+    <p class="note-line" id="cleanResult"></p>
+  </section>
+
+  <!-- 2 基线绘制 -->
+  <section id="stage-baseline" class="stage-card">
+    <div class="stage-head">
+      <span class="stage-num">02</span>
+      <div>
+        <h2>基线绘制</h2>
+        <p class="muted">只取清洗后的有效夜，按圆周统计画基线：中位数 + 四分位带；剔除的夜保留在图上（灰叉）但不参与统计。</p>
+      </div>
+    </div>
+    <div class="stats" id="baselineStats"></div>
+    <svg id="baselineChart" viewBox="0 0 900 300" role="img" aria-label="近 14 夜 CBTmin 与基线带"></svg>
+  </section>
+
+  <!-- 3 相位输出 -->
+  <section id="stage-phase" class="stage-card">
+    <div class="stage-head">
+      <span class="stage-num">03</span>
+      <div>
+        <h2>相位输出</h2>
+        <p class="muted">行为族与温度族分别给锚点，再按不确定度融合成 CBTmin：跨族一致性检查，单族不构成可靠性证据。</p>
+      </div>
+    </div>
+    <div class="anchor-grid" id="anchorGrid"></div>
+  </section>
+
+  <!-- 4 反解 -->
+  <section id="stage-invert" class="stage-card">
+    <div class="stage-head">
+      <span class="stage-num">04</span>
+      <div>
+        <h2>反解</h2>
+        <p class="muted">已知目标相移，在 PRC 上反求剂量：K(D)=D/(D+D50)，D50=1.0 kEDI·h；拖动滑块改目标，候选的剂量与照度实时重算。</p>
+      </div>
+    </div>
+    <div class="invert-layout">
+      <div>
+        <svg id="prcChart" viewBox="0 0 620 300" role="img" aria-label="相位反应曲线"></svg>
+        <p class="legend-line"><i class="lg adv"></i>前移峰 τ=4.05 <i class="lg del"></i>后移峰 τ=19.38 <i class="lg dz"></i>无治疗窗 6.7–12.7 <i class="lg safe"></i>CBTmin 邻域禁光</p>
+      </div>
+      <div class="slider-panel">
+        <label for="targetSlider">目标相移 <b id="targetVal">−0.25 h</b></label>
+        <input type="range" id="targetSlider" min="-0.5" max="0.5" step="0.05" value="-0.25">
+        <div class="inv-readout" id="invReadout"></div>
+        <p class="muted">示例：τ = 4.00 h 处形状约 −0.90 h；要 −0.25 h 需 K≈0.28 → D≈0.38 kEDI·h → 30 min ⇒ 0.76 kEDI 照度。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 排除不合理 -->
+  <section id="stage-filter" class="stage-card">
+    <div class="stage-head">
+      <span class="stage-num">05</span>
+      <div>
+        <h2>排除不合理的</h2>
+        <p class="muted">候选按 15 min × 时长档（30/45/60/90）枚举，先过硬约束再按代价排序：禁光区、无治疗窗、睡眠重叠、后移段距就寝 &lt; 3 h、剂量上限。</p>
+      </div>
+    </div>
+    <div class="stats" id="filterStats"></div>
+    <div class="filter-layout">
+      <div>
+        <h3>被硬约束剔除（按原因）</h3>
+        <div id="rejectBreakdown" class="reject-list"></div>
+      </div>
+      <div>
+        <h3>通过硬约束 · 代价前 5</h3>
+        <div class="table-wrap"><table class="data-table" id="candidateTable"></table></div>
+      </div>
+    </div>
+    <p class="note-line" id="filterNote"></p>
+  </section>
+
+  <!-- 6 给光方案 -->
+  <section id="stage-plan" class="stage-card">
+    <div class="stage-head">
+      <span class="stage-num">06</span>
+      <div>
+        <h2>输出给光方案 · 照护者确认</h2>
+        <p class="muted">策略按 S3 冻结 &gt; S0 观察 &gt; S2 维持 &gt; S1 正常；完整判定后仍由照护者做两次确认。</p>
+      </div>
+    </div>
+
+    <div class="grid two">
+      <article class="plan-card">
+        <div class="plan-head">
+          <span class="pill">S2 维持</span>
+          <span class="pill">延迟型</span>
+          <span class="pill" id="planModePill">维持档</span>
+        </div>
+        <div class="plan-clock" id="planClock">—</div>
+        <div class="plan-sub" id="planSub">—</div>
+        <ul class="facts">
+          <li><span>时长</span><b id="fDur">—</b></li>
+          <li><span>照度</span><b id="fIllum">—</b></li>
+          <li><span>剂量</span><b id="fDose">—</b></li>
+          <li><span>预测相移</span><b id="fShift">—</b></li>
+        </ul>
+        <p class="reason" id="planReason">—</p>
+      </article>
+
+      <article class="confirm-card">
+        <div class="confirm-head">
+          <h3>① 今日方案确认</h3>
+          <span class="pill" id="confirmPill">尚未确认</span>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="btnAccept">执行</button>
+          <button type="button" class="btn ghost" id="btnDecline">不执行</button>
+        </div>
+        <label class="field" for="declineReason">不执行的原因（选填）</label>
+        <input type="text" id="declineReason" class="input" placeholder="例如：今天要出门 / 患者不适" autocomplete="off">
+        <div class="note" id="confirmNote" aria-live="polite"></div>
+
+        <h3 class="second">② 基线纳入确认</h3>
+        <div class="weights" id="weightGrid"></div>
+        <div class="btn-row">
+          <button type="button" class="btn ghost small" id="btnExport">导出确认 JSON</button>
+          <button type="button" class="btn ghost small" id="btnReset">恢复默认</button>
+        </div>
+        <div class="note" id="baselineNote"></div>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">adlight · 流程展示（v2，ADR-0008）· 合成数据，仅作流程演示 · 不构成疗效结论</footer>
+
+<script src="data.js"></script>
+<script src="pipeline.js"></script>
+</body>
+</html>
