@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>流程展示 · 从数据到给光方案 · adlight</title>
+<title>流程展示 · 从原始数据到给光方案 · adlight</title>
 <meta name="color-scheme" content="dark">
 <link rel="stylesheet" href="pipeline.css">
 </head>
@@ -17,122 +17,147 @@
   <a class="top-link" href="../index.html">← 返回总站</a>
 </header>
 
-<nav class="steps" aria-label="流程步骤">
-  <a href="#stage-clean"><b>1</b>数据清洗</a>
-  <a href="#stage-baseline"><b>2</b>基线绘制</a>
-  <a href="#stage-phase"><b>3</b>相位输出</a>
-  <a href="#stage-invert"><b>4</b>反解</a>
-  <a href="#stage-filter"><b>5</b>排除不合理</a>
-  <a href="#stage-plan"><b>6</b>给光方案</a>
+<nav class="wsteps" id="wsteps" aria-label="流程步骤">
+  <span class="sstep is-on" data-step="1"><b>1</b>原始数据</span>
+  <span class="sstep" data-step="2"><b>2</b>基线</span>
+  <span class="sstep" data-step="3"><b>3</b>PRC 反解</span>
+  <span class="sstep" data-step="4"><b>4</b>给光方案</span>
+  <span class="sstep" data-step="5"><b>5</b>执行层</span>
 </nav>
 
 <main class="wrap">
-  <section class="hero">
-    <h1>从原始夜间数据到今日给光方案</h1>
-    <p class="muted">一条可交互的链路展示：清洗 → 基线 → 相位 → 反解 → 硬过滤 → 照护者两次确认。数字均为合成示例，仅作流程演示。</p>
+  <!-- ============ 1 原始数据 ============ -->
+  <section id="view-raw" class="view">
+    <div class="hero">
+      <h1>1 · 患者原始数据</h1>
+      <p class="muted" id="rawMeta">—</p>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2>近 14 夜原始记录（未清洗）</h2>
+        <span class="pill">合成数据</span>
+      </div>
+      <div class="stats" id="rawStats"></div>
+      <div class="table-wrap"><table class="data-table" id="rawTable"></table></div>
+      <div class="btn-row">
+        <button type="button" class="btn primary" id="btnRunSensing">运行 sensing 层 → 生成基线</button>
+        <span class="note" id="runLog" aria-live="polite"></span>
+      </div>
+      <p class="muted">点击后按有效性门清洗：静息心率 20–250 bpm、皮温 20–45 °C、尖峰（皮温 5 °C/60 min）、零方差段（≥ 30 min）、缺失率；不合格的夜/段被剔除或标记。</p>
+    </div>
   </section>
 
-  <!-- 1 数据清洗 -->
-  <section id="stage-clean" class="stage-card">
-    <div class="stage-head">
-      <span class="stage-num">01</span>
-      <div>
-        <h2>数据清洗</h2>
-        <p class="muted">原始夜间记录先过有效性门：静息心率 20–250 bpm、皮温 20–45 °C、尖峰检测（皮温 5 °C / 60 bpm）、零方差段；不合格的夜/通道被剔除或标记，不进入基线。</p>
+  <!-- ============ 2 基线 ============ -->
+  <section id="view-baseline" class="view" hidden>
+    <div class="hero">
+      <h1>2 · sensing 输出：三张基线</h1>
+      <p class="muted">多日基线（历史有效夜）· 昨日（12-15，标注有效性门问题）· 目标基线。照护者在下方做第二次确认：睡眠 / 皮温 / 活动 是否纳入。</p>
+    </div>
+    <div class="charts3">
+      <div class="chart-box">
+        <div class="chart-head"><h3>多日基线</h3><span class="pill" id="multiPill">—</span></div>
+        <svg id="chartMulti" viewBox="0 0 420 220" role="img" aria-label="多日基线"></svg>
+        <p class="muted" id="multiNote">—</p>
+      </div>
+      <div class="chart-box">
+        <div class="chart-head"><h3>昨日（12-15）</h3><span class="pill bad">有效性门标注</span></div>
+        <svg id="chartYesterday" viewBox="0 0 420 220" role="img" aria-label="昨日基线"></svg>
+        <p class="muted" id="yesterdayNote">—</p>
+      </div>
+      <div class="chart-box">
+        <div class="chart-head"><h3>目标基线</h3><span class="pill">02:45</span></div>
+        <svg id="chartTarget" viewBox="0 0 420 220" role="img" aria-label="目标基线"></svg>
+        <p class="muted" id="targetNote">—</p>
       </div>
     </div>
-    <div class="stats" id="cleanStats"></div>
-    <div class="table-wrap"><table class="data-table" id="cleanTable"></table></div>
-    <p class="note-line" id="cleanResult"></p>
-  </section>
 
-  <!-- 2 基线绘制 -->
-  <section id="stage-baseline" class="stage-card">
-    <div class="stage-head">
-      <span class="stage-num">02</span>
-      <div>
-        <h2>基线绘制</h2>
-        <p class="muted">只取清洗后的有效夜，按圆周统计画基线：中位数 + 四分位带；剔除的夜保留在图上（灰叉）但不参与统计。</p>
+    <div class="card">
+      <div class="card-head">
+        <h2>昨日有效性门的问题</h2>
+        <span class="pill warn">门控只标记 / 剔除，不进基线的段不参与</span>
+      </div>
+      <div id="gateList" class="gate-list"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>照护者交互 · ② 基线纳入确认</h2>
+        <span class="pill" id="weightPill">默认全部纳入</span>
+      </div>
+      <p class="muted">每路选 纳入(1.0) / 降权(0.5) / 不纳入(0)：权重决定昨日基线（加权中位数），再按三参照权重算目标相位移动。当日执行与否由下一步的方案确认。</p>
+      <div class="weights" id="weightGrid"></div>
+    </div>
+
+    <div class="card calc-card">
+      <div class="card-head">
+        <h2>目标相位移动（三参照加权）</h2>
+        <span class="pill" id="targetPill">—</span>
+      </div>
+      <div class="calc-layout">
+        <div class="calc-table" id="calcTable"></div>
+        <div class="target-box">
+          <span class="pv-k">目标相移</span>
+          <b id="targetBig">—</b>
+          <span class="muted" id="targetClamp">—</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="btnBackRaw">← 上一步</button>
+        <button type="button" class="btn primary" id="btnToPrc">进入 PRC 反解 →</button>
       </div>
     </div>
-    <div class="stats" id="baselineStats"></div>
-    <svg id="baselineChart" viewBox="0 0 900 300" role="img" aria-label="近 14 夜 CBTmin 与基线带"></svg>
   </section>
 
-  <!-- 3 相位输出 -->
-  <section id="stage-phase" class="stage-card">
-    <div class="stage-head">
-      <span class="stage-num">03</span>
-      <div>
-        <h2>相位输出</h2>
-        <p class="muted">行为族与温度族分别给锚点，再按不确定度融合成 CBTmin：跨族一致性检查，单族不构成可靠性证据。</p>
-      </div>
-    </div>
-    <div class="anchor-grid" id="anchorGrid"></div>
-  </section>
-
-  <!-- 4 反解 -->
-  <section id="stage-invert" class="stage-card">
-    <div class="stage-head">
-      <span class="stage-num">04</span>
-      <div>
-        <h2>反解</h2>
-        <p class="muted">已知目标相移，在 PRC 上反求剂量：K(D)=D/(D+D50)，D50=1.0 kEDI·h；拖动滑块改目标，候选的剂量与照度实时重算。</p>
-      </div>
+  <!-- ============ 3 PRC 反解 ============ -->
+  <section id="view-prc" class="view" hidden>
+    <div class="hero">
+      <h1>3 · PRC 反解与候选 cost 排序</h1>
+      <p class="muted">在 PRC 上反求剂量（K(D)=D/(D+D50)），枚举 15 min × 时长档，过硬约束后按 cost 降序排位——最下方是最优候选。</p>
     </div>
     <div class="invert-layout">
-      <div>
+      <div class="card">
+        <div class="card-head"><h2>相位反应曲线</h2><span class="pill" id="prcTargetPill">—</span></div>
         <svg id="prcChart" viewBox="0 0 620 300" role="img" aria-label="相位反应曲线"></svg>
-        <p class="legend-line"><i class="lg adv"></i>前移峰 τ=4.05 <i class="lg del"></i>后移峰 τ=19.38 <i class="lg dz"></i>无治疗窗 6.7–12.7 <i class="lg safe"></i>CBTmin 邻域禁光</p>
+        <p class="legend-line">
+          <i class="lg adv"></i>前移峰 4.05
+          <i class="lg del"></i>后移峰 19.38
+          <i class="lg dz"></i>无治疗窗 6.7–12.7
+          <i class="lg safe"></i>CBTmin 禁光区 1.7
+        </p>
       </div>
-      <div class="slider-panel">
-        <label for="targetSlider">目标相移 <b id="targetVal">−0.25 h</b></label>
-        <input type="range" id="targetSlider" min="-0.5" max="0.5" step="0.05" value="-0.25">
+      <div class="card">
+        <div class="card-head"><h2>反解读数</h2></div>
         <div class="inv-readout" id="invReadout"></div>
-        <p class="muted">示例：τ = 4.00 h 处形状约 −0.90 h；要 −0.25 h 需 K≈0.28 → D≈0.38 kEDI·h → 30 min ⇒ 0.76 kEDI 照度。</p>
+        <div class="inv-readout" id="invBest"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2>候选列表 · cost 降序</h2>
+        <span class="pill" id="costPill">—</span>
+      </div>
+      <div class="stats" id="prcStats"></div>
+      <div class="table-wrap cost-scroll"><table class="data-table" id="costTable"></table></div>
+      <p class="note-line" id="costNote"></p>
+      <div class="btn-row">
+        <button type="button" class="btn ghost" id="btnBackBase">← 上一步</button>
+        <button type="button" class="btn primary" id="btnToPlan">采用最优候选 → 生成给光方案</button>
       </div>
     </div>
   </section>
 
-  <!-- 5 排除不合理 -->
-  <section id="stage-filter" class="stage-card">
-    <div class="stage-head">
-      <span class="stage-num">05</span>
-      <div>
-        <h2>排除不合理的</h2>
-        <p class="muted">候选按 15 min × 时长档（30/45/60/90）枚举，先过硬约束再按代价排序：禁光区、无治疗窗、睡眠重叠、后移段距就寝 &lt; 3 h、剂量上限。</p>
-      </div>
+  <!-- ============ 4 给光方案 ============ -->
+  <section id="view-plan" class="view" hidden>
+    <div class="hero">
+      <h1>4 · 给光方案 · 照护者确认</h1>
+      <p class="muted">照护者做第一次确认：执行 / 不执行（+ 原因）。确认后方可进入执行层。</p>
     </div>
-    <div class="stats" id="filterStats"></div>
-    <div class="filter-layout">
-      <div>
-        <h3>被硬约束剔除（按原因）</h3>
-        <div id="rejectBreakdown" class="reject-list"></div>
-      </div>
-      <div>
-        <h3>通过硬约束 · 代价前 5</h3>
-        <div class="table-wrap"><table class="data-table" id="candidateTable"></table></div>
-      </div>
-    </div>
-    <p class="note-line" id="filterNote"></p>
-  </section>
-
-  <!-- 6 给光方案 -->
-  <section id="stage-plan" class="stage-card">
-    <div class="stage-head">
-      <span class="stage-num">06</span>
-      <div>
-        <h2>输出给光方案 · 照护者确认</h2>
-        <p class="muted">策略按 S3 冻结 &gt; S0 观察 &gt; S2 维持 &gt; S1 正常；完整判定后仍由照护者做两次确认。</p>
-      </div>
-    </div>
-
     <div class="grid two">
       <article class="plan-card">
         <div class="plan-head">
           <span class="pill">S2 维持</span>
           <span class="pill">延迟型</span>
-          <span class="pill" id="planModePill">维持档</span>
+          <span class="pill" id="planModePill">—</span>
         </div>
         <div class="plan-clock" id="planClock">—</div>
         <div class="plan-sub" id="planSub">—</div>
@@ -143,6 +168,7 @@
           <li><span>预测相移</span><b id="fShift">—</b></li>
         </ul>
         <p class="reason" id="planReason">—</p>
+        <details class="why"><summary>约束逐条校验</summary><ol id="planConstraints"></ol></details>
       </article>
 
       <article class="confirm-card">
@@ -157,14 +183,44 @@
         <label class="field" for="declineReason">不执行的原因（选填）</label>
         <input type="text" id="declineReason" class="input" placeholder="例如：今天要出门 / 患者不适" autocomplete="off">
         <div class="note" id="confirmNote" aria-live="polite"></div>
-
-        <h3 class="second">② 基线纳入确认</h3>
-        <div class="weights" id="weightGrid"></div>
+        <h3 class="second">② 基线纳入（已在第 2 步确认）</h3>
+        <div class="note" id="baselineSummary"></div>
         <div class="btn-row">
           <button type="button" class="btn ghost small" id="btnExport">导出确认 JSON</button>
-          <button type="button" class="btn ghost small" id="btnReset">恢复默认</button>
         </div>
-        <div class="note" id="baselineNote"></div>
+        <div class="btn-row">
+          <button type="button" class="btn ghost" id="btnBackPrc">← 上一步</button>
+          <button type="button" class="btn primary" id="btnToExec" disabled>进入执行层 →</button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ 5 执行层 ============ -->
+  <section id="view-exec" class="view" hidden>
+    <div class="hero">
+      <h1>5 · 执行层：今日实际给光方案</h1>
+      <p class="muted" id="execPath">—</p>
+    </div>
+    <div id="execStatus" class="exec-status"></div>
+    <div class="grid two">
+      <article class="card">
+        <div class="card-head"><h2>下发给灯具的指令</h2><span class="pill" id="execPill">—</span></div>
+        <div id="execCommand" class="exec-command"></div>
+      </article>
+      <article class="card">
+        <div class="card-head"><h2>执行结果</h2></div>
+        <div id="execNote" class="exec-note"></div>
+        <ul class="facts">
+          <li><span>状态</span><b id="exStatus">—</b></li>
+          <li><span>起点</span><b id="exStart">—</b></li>
+          <li><span>时长</span><b id="exDur">—</b></li>
+          <li><span>照度</span><b id="exIllum">—</b></li>
+        </ul>
+        <div class="btn-row">
+          <button type="button" class="btn ghost" id="btnBackPlan">← 上一步（重新确认）</button>
+          <button type="button" class="btn ghost" id="btnRestart">从头再来</button>
+        </div>
       </article>
     </div>
   </section>

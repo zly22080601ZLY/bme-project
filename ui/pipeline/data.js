@@ -1,37 +1,53 @@
-/* 流程展示演示数据（SYN-001，合成）——展示「清洗 → 基线 → 相位 → 反解 → 过滤 → 给光方案」全链。
+/* 流程展示演示数据（SYN-001，合成）——按「原始数据 → sensing 基线 → PRC 反解 → 给光方案 → 执行」的演示链组织。
  * 仅用于成果展示，不构成任何精度或疗效结论。 */
 window.PIPELINE_DATA = {
   patient: { pid: "SYN-001", date: "2026-12-15", label: "示例患者（合成数据）" },
 
-  /* 14 夜原始夜间记录；excluded=true 表示整夜剔除，flags 记原因；channelFlags 表示单通道不计 */
-  nights: [
-    { date: "12-02", hr: 62, temp: 35.8, act: 820, sleepMid: 2.35, cbt: 3.62, excluded: false, flags: [], channelFlags: [] },
-    { date: "12-03", hr: 60, temp: 35.9, act: 790, sleepMid: 2.28, cbt: 3.55, excluded: false, flags: [], channelFlags: [] },
-    { date: "12-04", hr: 64, temp: 35.7, act: 860, sleepMid: 2.45, cbt: 3.70, excluded: false, flags: [], channelFlags: [] },
-    { date: "12-05", hr: 61, temp: 35.8, act: 810, sleepMid: 2.30, cbt: 3.58, excluded: false, flags: [], channelFlags: [] },
-    { date: "12-06", hr: 320, temp: 35.9, act: 800, sleepMid: 2.40, cbt: 3.66, excluded: true, flags: ["静息心率 320 bpm > 250，整夜剔除"], channelFlags: [] },
-    { date: "12-07", hr: 63, temp: 36.0, act: 830, sleepMid: 2.22, cbt: 3.52, excluded: false, flags: [], channelFlags: [] },
-    { date: "12-08", hr: 65, temp: 35.6, act: 780, sleepMid: 2.34, cbt: 3.61, excluded: false, flags: [], channelFlags: [] },
-    { date: "12-09", hr: 62, temp: 35.8, act: 900, sleepMid: 2.20, cbt: 3.48, excluded: false, flags: [], channelFlags: [] },
-    { date: "12-10", hr: 64, temp: 48.9, act: 850, sleepMid: 2.38, cbt: 3.64, excluded: true, flags: ["皮温 48.9 °C > 45，整夜剔除"], channelFlags: [] },
-    { date: "12-11", hr: 61, temp: 35.8, act: 870, sleepMid: 2.26, cbt: 3.57, excluded: false, flags: [], channelFlags: [] },
-    { date: "12-12", hr: 66, temp: 35.9, act: 840, sleepMid: 2.44, cbt: 3.69, excluded: false, flags: [], channelFlags: ["皮温 5 min 跳变 +6.1 °C（尖峰），该夜皮温不计入基线"] },
-    { date: "12-13", hr: 62, temp: 35.7, act: 810, sleepMid: 2.33, cbt: 3.60, excluded: false, flags: [], channelFlags: [] },
-    { date: "12-14", hr: 63, temp: 35.8, act: 830, sleepMid: 2.27, cbt: 3.55, excluded: false, flags: [], channelFlags: [] },
-    { date: "12-15", hr: 62, temp: 35.8, act: 820, sleepMid: 2.22, cbt: 3.54, excluded: false, flags: [], channelFlags: [] }
+  /* 多日历史（12-02 ~ 12-14），用于基线；含 2 夜被有效性门整夜剔除 */
+  history: [
+    { date: "12-02", hr: 62, temp: 35.8, act: 820, sleepMid: 4.20, missing: 0.02, cbt: 4.20, excluded: false, flags: [] },
+    { date: "12-03", hr: 60, temp: 35.9, act: 790, sleepMid: 4.22, missing: 0.02, cbt: 4.22, excluded: false, flags: [] },
+    { date: "12-04", hr: 64, temp: 35.7, act: 860, sleepMid: 4.24, missing: 0.03, cbt: 4.24, excluded: false, flags: [] },
+    { date: "12-05", hr: 61, temp: 35.8, act: 810, sleepMid: 4.25, missing: 0.02, cbt: 4.25, excluded: false, flags: [] },
+    { date: "12-06", hr: 320, temp: 35.9, act: 800, sleepMid: 4.50, missing: 0.04, cbt: 4.50, excluded: true, flags: ["静息心率 320 bpm > 250，整夜剔除"] },
+    { date: "12-07", hr: 63, temp: 36.0, act: 830, sleepMid: 4.26, missing: 0.02, cbt: 4.26, excluded: false, flags: [] },
+    { date: "12-08", hr: 65, temp: 35.6, act: 780, sleepMid: 4.28, missing: 0.03, cbt: 4.28, excluded: false, flags: [] },
+    { date: "12-09", hr: 62, temp: 35.8, act: 900, sleepMid: 4.30, missing: 0.02, cbt: 4.30, excluded: false, flags: [] },
+    { date: "12-10", hr: 64, temp: 48.9, act: 850, sleepMid: 4.00, missing: 0.02, cbt: 4.00, excluded: true, flags: ["皮温 48.9 °C > 45，整夜剔除"] },
+    { date: "12-11", hr: 61, temp: 35.8, act: 870, sleepMid: 4.18, missing: 0.03, cbt: 4.18, excluded: false, flags: [] },
+    { date: "12-12", hr: 66, temp: 35.9, act: 840, sleepMid: 4.23, missing: 0.02, cbt: 4.23, excluded: false, flags: ["皮温 5 min 跳变 +6.1 °C（尖峰，该段剔除）"] },
+    { date: "12-13", hr: 62, temp: 35.7, act: 810, sleepMid: 4.27, missing: 0.02, cbt: 4.27, excluded: false, flags: [] },
+    { date: "12-14", hr: 63, temp: 35.8, act: 830, sleepMid: 4.29, missing: 0.02, cbt: 4.29, excluded: false, flags: [] }
   ],
 
-  /* 相位输出（取自示例 payload） */
-  anchors: {
-    behavioral: { clock: 4.446, sigma: 1.45, method: "睡眠中点 2.22 h + 段型修正 ≈ 4.45 h" },
-    thermal: [
-      { clock: 3.667, sigma: 1.0, method: "DPG 峰 + Δ1 换算" },
-      { clock: 3.5, sigma: 0.75, method: "DPG 晨降 − Δ2 换算" }
-    ],
-    fused: { clock: 3.5, sigma: 0.823, family: "fused", consistent: true, note: "跨族一致性通过（差值 0.95 h ≤ 1.5 h）" }
+  /* 昨日（12-15）三路估计 + 有效性门问题 */
+  yesterday: {
+    date: "12-15",
+    hr: 63,
+    temp: 38.9,
+    act: 0,
+    sleepMid: 3.54,
+    missing: 0.18,
+    streams: { sleep: 4.25, thermal: 4.20, activity: 4.30 },
+    flags: [
+      { stream: "sleep", level: "warn", label: "睡眠缺失率 18%", detail: "14 夜窗口缺失率 18%（< 30%，标记不剔除）" },
+      { stream: "thermal", level: "bad", label: "皮温尖峰 +6.1 °C", detail: "5 min 跳变 +6.1 °C（> 5 °C/60 min 阈值），该段剔除" },
+      { stream: "activity", level: "bad", label: "活动 3 h 零方差", detail: "活动 3 h 零方差（≥ 30 min 判据），该段剔除" }
+    ]
   },
 
-  /* 反解 / 过滤参数（与 config.py 一致） */
+  /* 相位输出与参照 */
+  phase: {
+    est: 3.5,               /* 今日融合估计 CBTmin（钟点 h）：03:30 */
+    estSigma: 0.823,
+    sigmaTau: 1.517,        /* 锚点总不确定度（维持档判据） */
+    targetBaseline: 2.75,   /* 目标基线：02:45（干预前偏早） */
+    targetLabel: "目标基线 02:45（早倾向）"
+  },
+  threeRef: { fluct: 0.15, drift: 0.30, target: 0.55 },
+  state: { code: "S2", name: "维持", modeLabel: "维持档", cap: 0.25, maxShift: 0.5 },
+
+  /* PRC 与规划器参数（与 config.py 一致） */
   prc: {
     advancePeak: 4.05, delayPeak: 19.38, sigma: 2.0, windowSigma: 1.0,
     measuredAdvance: 2.32, measuredDelay: 2.70, advanceScale: 0.65, delayScale: 0.44,
@@ -50,30 +66,9 @@ window.PIPELINE_DATA = {
     lam: 0.01,
     mu: 0.2,
     ambiguityMargin: 0.05,
-    bedtimeNext: 22.0,
-    sleepStart: 22.0,
-    sleepEnd: 6.0
-  },
-  cbtmin: 3.5,
-  cbtmin_t: 5.5,
-  targetShift: -0.25,
-  mode: "maintenance",
-  state: "S2",
-  stateName: "维持",
-  phenotype: "延迟型",
-
-  /* 最终方案（由 planner 在裁决后给出） */
-  plan: {
-    give_light: true,
-    start: "07:15",
-    end: "07:45",
-    midpoint: "07:30",
-    duration_min: 30,
-    illuminance_kedi: 0.76,
-    dose_kedi_h: 0.382,
-    predicted_shift: -0.25,
-    target_shift: -0.25,
-    modeLabel: "维持档",
-    reason: "三参照加权：d1=−0.75 d2=+0.00 d3=+1.50 → 目标相移 −0.50 h；维持档上限 0.25 h，候选按代价排序取最优"
+    bedClock: 22.0,
+    cbtminT: 5.5,
+    sleepEnd: 8.46,
+    bedtimeNext: 24.0
   }
 };
