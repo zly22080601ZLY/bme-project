@@ -356,8 +356,8 @@
 
   function chartTarget(res) {
     var W = 420, H = 220, L = 46, R = 12, T = 16, B = 36;
-    var T0 = D.phase.targetBaseline, bl = res.bl.median, bs = res.bs;
-    var vals = [T0, bl, bs].filter(function (v) { return v != null; });
+    var bl = res.bl.median, bs = res.bs;
+    var vals = [bl, bs].filter(function (v) { return v != null; });
     var lo = Math.min.apply(null, vals) - 0.25, hi = Math.max.apply(null, vals) + 0.25;
     function y(v) { return T + (H - T - B) * (1 - (v - lo) / (hi - lo)); }
     var out = [], g;
@@ -370,12 +370,13 @@
       out.push("<line x1='" + L + "' y1='" + y(v).toFixed(1) + "' x2='" + (W - R) + "' y2='" + y(v).toFixed(1) + "' stroke='" + color + "' stroke-dasharray='5 4'/>");
       out.push(svgText(W - R, y(v) - 4, label, color, "end", 10));
     }
-    line(T0, "#e0a250", "目标基线 " + hhmm(T0));
-    if (bs != null) line(bs, "#6aa6e0", "昨日基线 " + hhmm(bs));
-    line(bl, "#b28ae0", "多日基线 " + hhmm(bl));
+    if (bs != null) line(bs, "#6fbf8b", "今日基线 B_s " + hhmm(bs));
+    line(bl, "#b28ae0", "过去多日基线 B_l " + hhmm(bl));
     $("chartTarget").innerHTML = out.join("");
-    $("targetNote").textContent = "目标基线 " + hhmm(T0) + "（" + D.phase.targetLabel + "，设定的治疗目标）· 昨日基线 " +
-      (bs == null ? "—" : hhmm(bs)) + " · 多日基线 " + hhmm(bl) + " → d3 = B_l − T = " + signed(wrapPm(bl - T0), 2) + " h";
+    $("cmpPill").textContent = bs == null ? "无法比较" : "d2 = " + signed(wrapPm(bs - bl), 2) + " h";
+    $("targetNote").textContent = bs == null ? "三路均不纳入：无法得到今日基线" :
+      "今日基线 = 昨日三路加权中位数 B_s = " + hhmm(bs) + "；过去 = 多日基线 B_l = " + hhmm(bl) +
+      "（" + res.bl.n + " 有效夜）→ 短期漂移 d2 = B_s − B_l = " + signed(wrapPm(bs - bl), 2) + " h";
   }
 
   function renderStep2() {

@@ -51,7 +51,7 @@
   <section id="view-baseline" class="view" hidden>
     <div class="hero">
       <h1>2 · sensing 输出：三张基线</h1>
-      <p class="muted">三张图都是基线：多日基线（历史有效夜）· 昨日（12-15，标注有效性门问题）· 目标基线（设定的治疗目标，早倾向 02:45）。今日融合估计 03:30 是相位输出、不是基线，单列在下方。照护者在下方做第二次确认：睡眠 / 皮温 / 活动 是否纳入。</p>
+      <p class="muted">三张图：多日基线（过去有效夜的长期基线）· 昨日（12-15，标注有效性门问题）· 今日基线 vs 过去（昨日三路加权 = 今日基线 B_s，与过去多日基线 B_l 的对比）。今日融合估计 03:30 是相位输出、不是基线，单列在下方；目标基线 T 02:45 只出现在下方算式里。照护者在下方做第二次确认：睡眠 / 皮温 / 活动 是否纳入。</p>
     </div>
     <div class="charts3">
       <div class="chart-box">
@@ -65,8 +65,8 @@
         <p class="muted" id="yesterdayNote">—</p>
       </div>
       <div class="chart-box">
-        <div class="chart-head"><h3>目标基线</h3><span class="pill">02:45</span></div>
-        <svg id="chartTarget" viewBox="0 0 420 220" role="img" aria-label="目标基线"></svg>
+        <div class="chart-head"><h3>今日基线 vs 过去</h3><span class="pill" id="cmpPill">—</span></div>
+        <svg id="chartTarget" viewBox="0 0 420 220" role="img" aria-label="今日基线与过去多日基线对比"></svg>
         <p class="muted" id="targetNote">—</p>
       </div>
     </div>
