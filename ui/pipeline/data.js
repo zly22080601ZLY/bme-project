@@ -42,7 +42,7 @@ window.PIPELINE_DATA = {
     estSigma: 0.823,
     sigmaTau: 1.517,        /* 锚点总不确定度（维持档判据） */
     targetBaseline: 2.75,   /* 目标基线：02:45（干预前偏早） */
-    targetLabel: "目标基线 02:45（早倾向）"
+    targetLabel: "早倾向"
   },
   threeRef: { fluct: 0.15, drift: 0.30, target: 0.55 },
   state: { code: "S2", name: "维持", modeLabel: "维持档", cap: 0.25, maxShift: 0.5 },

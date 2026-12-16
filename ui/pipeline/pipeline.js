@@ -356,8 +356,8 @@
 
   function chartTarget(res) {
     var W = 420, H = 220, L = 46, R = 12, T = 16, B = 36;
-    var T0 = D.phase.targetBaseline, phi = D.phase.est, bl = res.bl.median, bs = res.bs;
-    var vals = [T0, phi, bl, bs].filter(function (v) { return v != null; });
+    var T0 = D.phase.targetBaseline, bl = res.bl.median, bs = res.bs;
+    var vals = [T0, bl, bs].filter(function (v) { return v != null; });
     var lo = Math.min.apply(null, vals) - 0.25, hi = Math.max.apply(null, vals) + 0.25;
     function y(v) { return T + (H - T - B) * (1 - (v - lo) / (hi - lo)); }
     var out = [], g;
@@ -370,13 +370,12 @@
       out.push("<line x1='" + L + "' y1='" + y(v).toFixed(1) + "' x2='" + (W - R) + "' y2='" + y(v).toFixed(1) + "' stroke='" + color + "' stroke-dasharray='5 4'/>");
       out.push(svgText(W - R, y(v) - 4, label, color, "end", 10));
     }
-    line(T0, "#e0a250", "目标 " + hhmm(T0));
-    line(phi, "#6fbf8b", "今日估计 " + hhmm(phi));
+    line(T0, "#e0a250", "目标基线 " + hhmm(T0));
     if (bs != null) line(bs, "#6aa6e0", "昨日基线 " + hhmm(bs));
     line(bl, "#b28ae0", "多日基线 " + hhmm(bl));
     $("chartTarget").innerHTML = out.join("");
-    $("targetNote").textContent = "目标基线 " + hhmm(T0) + "（" + D.phase.targetLabel + "）· 今日估计 " + hhmm(phi) +
-      " · 多日基线 " + hhmm(bl) + " → d3 = " + signed(wrapPm(bl - T0), 2) + " h";
+    $("targetNote").textContent = "目标基线 " + hhmm(T0) + "（" + D.phase.targetLabel + "，设定的治疗目标）· 昨日基线 " +
+      (bs == null ? "—" : hhmm(bs)) + " · 多日基线 " + hhmm(bl) + " → d3 = B_l − T = " + signed(wrapPm(bl - T0), 2) + " h";
   }
 
   function renderStep2() {
@@ -439,7 +438,7 @@
     }
     var rows = "";
     function row(k, v, cls) { rows += "<tr" + (cls ? " class='" + cls + "'" : "") + "><td>" + k + "</td><td>" + v + "</td></tr>"; }
-    row("φ 今日估计（融合）", hhmm(D.phase.est) + " ± " + fmt(D.phase.estSigma, 2) + " h");
+    row("φ 相位输出（今日融合估计，非基线）", hhmm(D.phase.est) + " ± " + fmt(D.phase.estSigma, 2) + " h");
     row("B_s 昨日基线（照护者权重）", hhmm(res.bs));
     row("B_l 多日基线（" + res.bl.n + " 有效夜）", hhmm(res.bl.median));
     row("T 目标基线", hhmm(D.phase.targetBaseline));
@@ -453,6 +452,8 @@
     $("targetBig").textContent = signed(res.target, 2) + " h";
     $("targetClamp").textContent = "raw " + signed(res.raw, 2) + " → 单日上限 " + signed(res.clampDay, 2) + " → 维持档上限 " + signed(res.target, 2);
     $("targetPill").textContent = "S2 " + D.state.name + " · σ_tau " + fmt(D.phase.sigmaTau, 3) + " h";
+    $("phaseOutput").textContent = "相位输出（sensing 今日估计，非基线）：CBTmin " + hhmm(D.phase.est) + " ± " + fmt(D.phase.estSigma, 2) +
+      " h（行为族 / 温度族融合）—— 只用于 d1 = φ − B_s 与 PRC 反解。";
   }
 
   /* ---------------- 3 PRC 反解 + cost 降序 ---------------- */
